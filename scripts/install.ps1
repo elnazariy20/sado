@@ -10,8 +10,11 @@ $env:UV_CACHE_DIR = "$root\.tools\uv-cache"
 if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { winget install --id astral-sh.uv -e }
 uv python install 3.11
 if (-not (Test-Path "$root\.venv")) { uv venv "$root\.venv" --python 3.11 }
-uv pip install --python "$root\.venv\Scripts\python.exe" -r "$root\requirements.lock" `
-    --index-url https://download.pytorch.org/whl/cu132 --extra-index-url https://pypi.org/simple --index-strategy unsafe-best-match
+uv pip install --python "$root\.venv\Scripts\python.exe" -r "$root\requirements.lock"
+# torch faqat PyTorch indeksidan, xesh tekshiruvi bilan, bog'liqliklarsiz (ular yuqorida PyPI dan) —
+# indekslar aralashmaydi (dependency confusion yo'q)
+uv pip install --python "$root\.venv\Scripts\python.exe" -r "$root\requirements-torch.lock" `
+    --index-url https://download.pytorch.org/whl/cu132 --require-hashes --no-deps
 & "$root\.venv\Scripts\python.exe" "$root\scripts\download_models.py"
 & "$root\.venv\Scripts\python.exe" "$root\scripts\make_icon.py"
 & "$root\scripts\make_shortcut.ps1"

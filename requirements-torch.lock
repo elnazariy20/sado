@@ -1,0 +1,2 @@
+# Faqat PyTorch indeksidan, xesh bilan (install.ps1). CUDA 13.2, drayver >= 580
+torch==2.15.0+cu132 --hash=sha256:6a8508e286b91dfd4cd47a1063f62d8d303e7178426ffbff79f074ca822fd926
