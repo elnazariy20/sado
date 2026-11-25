@@ -37,3 +37,14 @@ Foydalanuvchi bilan FAQAT o'zbek tilida gaplash. Reja: `docs/Sado_texnik_reja.pd
   300 ta uz ibora 37 s da ovozlanadi. Sinov: scripts/tts_bench.py [auto|cuda|cpu].
 - Keyingi: haqiqiy odamda kalibrovka + aniqlik o'lchash, VAD chegaralarini sozlash (M8),
   v1 Auto-AVSR ONNX (M9, GPU torch tayyor), qurilma (M10).
+
+## Xavfsizlik qoidalari (o'zgartirmang, scripts/safety_check.py tekshiradi)
+- Shoshilinch ibora (emergency: true) lab orqali tanilsa HECH QACHON avtomatik aytilmaydi:
+  recognizer.gate_decision -> "confirm". Qizil tugma qo'lda bosilsa darhol aytiladi.
+- LLM gapi hech qachon o'zi aytilmaydi: _llm_done faqat ko'rsatadi; _say_sentence tugma bilan.
+  LLM tanlovi o'rganishga qo'shilmaydi.
+- Probel faqat haqiqatan aytilgan oxirgi iborani (last_spoken) takrorlaydi. Esc kutilganini bekor qiladi.
+- PIN 5 xato -> 5 daqiqa bloklash; audit.log matnsiz; shifrlangan eksport/import.
+- Kalibrovka standarti: 30 ibora x 5-10 takror. 300 talik 2-bosqich ixtiyoriy.
+- Haqiqiy odamdagi aniqlik hali o'lchanmagan (M8). algo_bench natijalari sun'iy.
+

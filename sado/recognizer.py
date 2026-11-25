@@ -288,3 +288,12 @@ def leave_one_out(templates: dict[str, list[np.ndarray]], cfg: dict, limit: int 
         "top3": top3 / total if total else 0.0,
         "ms_avg": float(np.mean(times)) if times else 0.0,
     }
+
+
+def gate_decision(decision: str, top_id: str | None, emergency_ids) -> str:
+    """Xavfsizlik qoidasi: shoshilinch ibora ("Nafas ololmayapman" va h.k.) hech qachon avtomatik
+    aytilmaydi — tanish qanchalik ishonchli bo'lmasin, tasdiq so'raladi ("confirm").
+    Noto'g'ri tanilgan shoshilinch ibora xodimlarni behuda bezovta qiladi yoki ishonchni yo'qotadi."""
+    if decision == "auto" and top_id is not None and top_id in emergency_ids:
+        return "confirm"
+    return decision

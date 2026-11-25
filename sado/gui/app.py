@@ -19,7 +19,7 @@ from PySide6.QtGui import QBrush, QColor
 from .. import __version__
 from ..config import LANG_NAMES, ROOT, load_config, load_phrases, phrase_map
 from ..profile import LockedError, PinError, Profile, import_profile, list_profiles
-from ..recognizer import DTWRecognizer, leave_one_out
+from ..recognizer import DTWRecognizer, gate_decision, leave_one_out
 from .. import llm as L
 from .. import voice as V
 from .mathview import MathPanel
@@ -383,12 +383,27 @@ class MainWindow(QMainWindow):
         self.slots_lbl.setWordWrap(True)
         self.slots_lbl.setStyleSheet("font-size:16px;")
         gl.addWidget(self.slots_lbl)
+        sr = QHBoxLayout()
+        self.say_btn = QPushButton("✓ Shu gapni ayt")
+        self.say_btn.setObjectName("primary")
+        self.say_btn.clicked.connect(lambda: self._say_sentence(use_llm=True))
+        self.raw_btn = QPushButton("Bo'laklarni o'zgarishsiz ayt")
+        self.raw_btn.clicked.connect(lambda: self._say_sentence(use_llm=False))
+        self.drop_btn = QPushButton("✕ Bekor")
+        self.drop_btn.clicked.connect(self._drop_sentence)
+        for b in (self.say_btn, self.raw_btn, self.drop_btn):
+            b.setVisible(False)
+            sr.addWidget(b)
+        sr.addStretch()
+        gl.addLayout(sr)
+        self.pending_sentence = None
         self.llm_lbl = QLabel("LLM: tekshirilmoqda…")
         self.llm_lbl.setObjectName("muted")
         gl.addWidget(self.llm_lbl)
         v.addWidget(g)
 
-        self.emg_box = QGroupBox("Shoshilinch iboralar (bosilsa darhol aytiladi)")
+        self.emg_box = QGroupBox("Shoshilinch iboralar (qo'lda bosilsa darhol aytiladi; "
+                                 "lab orqali tanilsa — faqat tasdiqdan keyin)")
         self.emg_grid = QGridLayout(self.emg_box)
         v.addWidget(self.emg_box)
         self.metrics_lbl = QLabel("")
@@ -447,7 +462,7 @@ class MainWindow(QMainWindow):
         self.stage_cb = QComboBox()
         n1 = int(self.cfg.get("enroll", {}).get("stage1_count", 30))
         self.stage_cb.addItem(f"1-bosqich: {n1} ta asosiy ibora", 1)
-        self.stage_cb.addItem(f"2-bosqich: barcha {len(load_phrases('uz'))} ta ibora", 2)
+        self.stage_cb.addItem(f"2-bosqich (ixtiyoriy): barcha {len(load_phrases('uz'))} ta ibora", 2)
         self.stage_cb.currentIndexChanged.connect(lambda _: self._refresh_enroll())
         row0.addWidget(self.stage_cb)
         row0.addSpacing(16)
@@ -671,7 +686,20 @@ class MainWindow(QMainWindow):
         pm = phrase_map(self.speak_lang)
         for b in self.cand_btns:
             b.setVisible(False)
-        if r.decision == "reject":
+            b.setObjectName("cand")
+            b.setStyle(b.style())
+        emergency = {pid for pid, ph in pm.items() if ph.emergency}
+        decision = gate_decision(r.decision, r.candidates[0].phrase_id if r.candidates else None, emergency)
+        if decision == "confirm":
+            top = r.candidates[0].phrase_id
+            self.result_lbl.setText(f"⚠ {pm[top].text}?")
+            self.sub_lbl.setText("Shoshilinch ibora — avtomatik aytilmaydi. To'g'ri bo'lsa bosing.")
+            for b, c in zip(self.cand_btns, r.candidates):
+                b.setText(pm[c.phrase_id].text if c.phrase_id in pm else c.phrase_id)
+                b.setVisible(True)
+            self.cand_btns[0].setObjectName("danger")
+            self.cand_btns[0].setStyle(self.cand_btns[0].style())
+        elif r.decision == "reject":
             self.result_lbl.setText("Tushunmadim, qaytaring")
             self.sub_lbl.setText("")
             self.speak("tushunmadim", confirmed=False, quiet_missing=True)
@@ -686,7 +714,7 @@ class MainWindow(QMainWindow):
                 b.setVisible(True)
         total = (time.monotonic() - t_end) * 1000
         self.metrics_lbl.setText(
-            f"qaror: {r.decision}  ·  margin {r.margin:.2f}  ·  eng yaqin masofa "
+            f"qaror: {decision}  ·  margin {r.margin:.2f}  ·  eng yaqin masofa "
             f"{r.candidates[0].distance:.2f} (chegara {self.rec.reject:.2f})  ·  DTW {r.ms:.0f} ms  ·  gap tugaganidan javobgacha "
             f"{total + self.cfg['vad']['end_silence_s'] * 1000:.0f} ms")
 
@@ -711,6 +739,7 @@ class MainWindow(QMainWindow):
         elif not quiet_missing:
             self.player.beep()
             self.sub_lbl.setText(self.sub_lbl.text() + "  [bu ibora uchun ovoz yozilmagan]")
+        self.last_spoken = pid
         self.p.audit("ibora aytildi")  # matn yozilmaydi
         if confirmed and self.learn_cb.isChecked() and self.last_seq is not None:
             self.p.add_template(key(self.speak_lang, pid), self.last_seq, src="learn")
@@ -718,10 +747,10 @@ class MainWindow(QMainWindow):
             self._refresh_enroll()
 
     def repeat_last(self) -> None:
-        if self.tabs.currentIndex() == 0 and self.last_result and self.last_result.candidates:
-            wav = self.p.load_voice(self.voice_lang, self.last_result.candidates[0].phrase_id)
-            if wav:
-                self.player.play(wav)
+        """Probel: faqat haqiqatan aytilgan oxirgi iborani takrorlaydi (tasdiqlanmagan variantni emas)."""
+        pid = getattr(self, "last_spoken", None)
+        if self.tabs.currentIndex() == 0 and pid:
+            self.speak(pid, confirmed=False, quiet_missing=True)
 
     def _set_reject(self, x: float) -> None:
         self.cfg["recognizer"]["reject_factor"] = x
@@ -776,26 +805,58 @@ class MainWindow(QMainWindow):
         threading.Thread(target=job, daemon=True).start()
 
     def _llm_done(self, res: dict, slots) -> None:
+        """Xavfsizlik qoidasi: LLM tuzgan gap HECH QACHON o'zi aytilmaydi. LLM gapni "chiroyli" qilib
+        ma'nosini o'zgartirishi mumkin — shuning uchun gap ekranda ko'rsatiladi va faqat tasdiqdan
+        keyin aytiladi. Muqobil: bo'laklarning o'zini (LLM'siz) aytish."""
         text = res["text"]
-        self.result_lbl.setText(text)
-        vt = res.get("voice_text") or ""
-        self.sub_lbl.setText((f"({LANG_NAMES[self.voice_lang]}: {vt})  " if vt else "")
-                             + (f"LLM {res.get('ms', 0):.0f} ms" if res.get("llm") else ""))
         chosen = [s[c][0] for s, c in zip(slots, res["choice"]) if s]
+        raw = " + ".join(s[c][1] for s, c in zip(slots, res["choice"]) if s)
+        vt = res.get("voice_text") or ""
+        self.pending_sentence = {"text": text, "voice_text": vt, "chosen": chosen,
+                                 "raw_ids": [s[0][0] for s in slots if s]}
+        self.result_lbl.setText(text + "  ?")
+        self.sub_lbl.setText(f"Bo'laklar: {raw}" + (f"   ·   ({LANG_NAMES[self.voice_lang]}: {vt})" if vt else "")
+                             + (f"   ·   LLM {res.get('ms', 0):.0f} ms" if res.get("llm") else ""))
+        for b in (self.say_btn, self.raw_btn, self.drop_btn):
+            b.setVisible(True)
+        self.slots_lbl.setText("Gap tayyor — tasdiqlang yoki bekor qiling.")
+        self.sentence_timer.stop()
+
+    def _say_sentence(self, use_llm: bool) -> None:
+        ps = self.pending_sentence
+        if not ps:
+            return
+        self._hide_sentence_buttons()
+        if use_llm:
+            ids, text, say = ps["chosen"], ps["text"], ps["voice_text"] or ps["text"]
+        else:   # LLM'siz: har bo'lakning eng ishonchli varianti, o'zgarishsiz
+            pm = phrase_map(self.voice_lang)
+            ids = ps["raw_ids"]
+            text = say = " ".join(pm[i].text for i in ids if i in pm)
+        self.result_lbl.setText(text)
         # Ovoz: tayyor yozuvlar ketma-ket; yo'q bo'lsa oflayn TTS (uz Silero, ru/en Windows) butun gapni o'qiydi
-        wavs = [self.p.load_voice(self.voice_lang, pid) for pid in chosen]
+        wavs = [self.p.load_voice(self.voice_lang, pid) for pid in ids]
         if wavs and all(wavs):
             self._play_sequence(wavs)
         elif V.tts_available(self.voice_lang):
-            say, lang = vt or text, self.voice_lang
-            threading.Thread(target=lambda: self.player.play(V.tts(say, lang)),
-                             daemon=True).start()
+            lang = self.voice_lang
+            threading.Thread(target=lambda: self.player.play(V.tts(say, lang)), daemon=True).start()
         else:
             self.player.beep()
-        # LLM tanlovi foydalanuvchi tasdig'i emas — shuning uchun bu yerda namuna qo'shilmaydi
-        # (aks holda xato tanilgan bo'lak bazani "zaharlashi" mumkin). O'rganish faqat choose()/auto da.
-        self.p.audit("gap aytildi")
+        # LLM tanlovi o'rganishga qo'shilmaydi (xato bo'lak bazani "zaharlashi" mumkin).
+        self.p.audit("gap aytildi (tasdiqlangan)")
         self.clear_sentence()
+
+    def _drop_sentence(self) -> None:
+        self._hide_sentence_buttons()
+        self.result_lbl.setText("Bekor qilindi")
+        self.sub_lbl.setText("")
+        self.clear_sentence()
+
+    def _hide_sentence_buttons(self) -> None:
+        self.pending_sentence = None
+        for b in (self.say_btn, self.raw_btn, self.drop_btn):
+            b.setVisible(False)
 
     def _play_sequence(self, wavs: list[bytes]) -> None:
         import io
@@ -815,6 +876,7 @@ class MainWindow(QMainWindow):
         self.player.play(V.to_wav_bytes(np.concatenate(parts), sr0))
 
     def cancel_current(self) -> None:
+        self._hide_sentence_buttons()
         self.clear_sentence()
         for b in self.cand_btns:
             b.setVisible(False)
@@ -1074,7 +1136,8 @@ class MainWindow(QMainWindow):
             return
         for lbl, st in ((self.sb_s1, 1), (self.sb_s2, 2)):
             d, t, f, n = self._stage_count(st)
-            lbl.setText(f"{st}-bosqich: {d}/{t} takror ({100 * d / max(1, t):.0f}%) · {f}/{n} ibora tayyor")
+            lbl.setText(f"{st}-bosqich{' (ixtiyoriy)' if st == 2 else ''}: {d}/{t} takror "
+                        f"({100 * d / max(1, t):.0f}%) · {f}/{n} ibora tayyor")
         total = sum(len(v) for k, v in self.p.templates.items() if k.startswith(self.speak_lang + ":"))
         self.sb_db.setText(f"Jami namunalar: {total}")
         vl = self.voice_lang

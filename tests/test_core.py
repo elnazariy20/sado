@@ -232,3 +232,15 @@ def test_vad_returns_timestamps(cfg):
             ev_end = ev
     assert ev_end is not None and len(ev_end.ts) == len(ev_end.frames)
     assert np.all(np.diff(ev_end.ts) > 0)
+
+
+def test_emergency_never_auto():
+    from sado.recognizer import gate_decision
+    emg = {"nafas", "yordam"}
+    assert gate_decision("auto", "nafas", emg) == "confirm"     # shoshilinch: tasdiq shart
+    assert gate_decision("auto", "suv", emg) == "auto"          # oddiy ibora: o'zgarmaydi
+    assert gate_decision("choose", "nafas", emg) == "choose"
+    assert gate_decision("reject", "nafas", emg) == "reject"
+    from sado.config import load_phrases
+    for lang in ("uz", "ru", "en"):                             # har tilda shoshilinch iboralar belgilangan
+        assert sum(p.emergency for p in load_phrases(lang)) >= 5
