@@ -16,7 +16,7 @@ from PySide6.QtGui import QImage
 
 from ..camera import Camera
 from ..config import ROOT
-from ..features import LipExtractor
+from ..features import RATE_HZ, LipExtractor, OneEuro, nearest_rate, to_rate
 from ..security import verify_model
 from ..vad import VisualVAD
 
@@ -55,6 +55,9 @@ class Worker(QThread):
             self.error.emit(str(e))
             return
         vad = VisualVAD(self.cfg["vad"], fps=float(cam_cfg["fps"]))
+        sm = self.cfg.get("smoothing", {})
+        euro = OneEuro(float(sm.get("min_cutoff", 2.5)), float(sm.get("beta", 0.8))) \
+            if sm.get("enabled", True) else None
         seq = -1
         t_start = time.monotonic()
         fps_t, fps_n, fps, proc_ms = time.monotonic(), 0, 0.0, 0.0
@@ -66,12 +69,18 @@ class Worker(QThread):
                     continue
                 t0 = time.perf_counter()
                 f = ext.process(frame, int((ts - t_start) * 1000))
-                ev = vad.update(f.vec, f.openness, f.bs, f.roi) if f.ok else vad.lost()
+                if f.ok and euro is not None:
+                    f.vec = euro(f.vec, ts)          # titrashni so'ndirish (kadr vaqti bilan)
+                elif not f.ok and euro is not None:
+                    euro.reset()
+                ev = vad.update(f.vec, f.openness, f.bs, f.roi, ts) if f.ok else vad.lost()
                 if ev is not None:
                     if ev.kind == "start":
                         self.vad_start.emit()
                     elif ev.kind == "end":
-                        self.segment.emit(ev.frames, ev.rois, time.monotonic())
+                        seq = to_rate(ev.frames, ev.ts, RATE_HZ)      # 15/30 kadr -> 25 Hz
+                        rois = nearest_rate(ev.rois, ev.ts, RATE_HZ) if ev.rois is not None else None
+                        self.segment.emit(seq, rois, time.monotonic())
                 proc_ms = 0.8 * proc_ms + 0.2 * (time.perf_counter() - t0) * 1000
 
                 fps_n += 1

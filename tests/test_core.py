@@ -190,3 +190,45 @@ def test_tts_routing(cfg, tmp_path):
     assert V.tts_available("ru") == V.sapi_available("ru")
     from sado.config import ROOT
     V.setup_tts(cfg, ROOT)
+
+
+def test_to_rate_fps_invariant():
+    from sado.features import to_rate
+    f = lambda t: np.stack([np.sin(2 * np.pi * 1.3 * t), np.cos(2 * np.pi * 0.7 * t)], 1)  # noqa: E731
+    t15 = np.arange(0, 1.2, 1 / 15)
+    t30 = np.arange(0, 1.2, 1 / 30)
+    a, b = to_rate(f(t15), t15, 25), to_rate(f(t30), t30, 25)
+    n = min(len(a), len(b))
+    assert abs(len(a) - len(b)) <= 1 and np.abs(a[:n] - b[:n]).max() < 0.12
+
+
+def test_one_euro_reduces_jitter_keeps_motion():
+    from sado.features import OneEuro
+    rng = np.random.default_rng(0)
+    f = OneEuro()
+    ts = np.arange(60) / 15
+    still = np.stack([f(np.array([0.0]) + rng.normal(0, 0.02, 1), t) for t in ts])
+    assert still[10:].std() < 0.7 * 0.02          # titrash kamida 30% kamayadi
+    f.reset()
+    ramp = np.stack([f(np.array([t * 2.0]), t) for t in ts])   # tez harakat: kechikish kichik
+    assert abs(ramp[-1, 0] - ts[-1] * 2.0) < 0.35
+
+
+def test_legacy_v2_retimed(cfg, tmp_profiles):
+    from sado.features import RATE_HZ, retime
+    seq = np.ones((15, FEAT_DIM), np.float32)            # v2: 15 kadr = 1 s (15 kadr/s)
+    out = retime(seq, 15.0, RATE_HZ)
+    assert len(out) == 24 and np.allclose(out, 1)   # 15 kadr = 14/15 s -> 24 qadam (25 Hz)
+
+
+def test_vad_returns_timestamps(cfg):
+    vad = VisualVAD(cfg["vad"], fps=15)
+    vec = np.zeros(FEAT_DIM, np.float32)
+    ev_end = None
+    for i in range(60):
+        o = 0.3 if 10 <= i < 25 else 0.0
+        ev = vad.update(vec, o, None, None, 100 + i / 15)
+        if ev is not None and ev.kind == "end":
+            ev_end = ev
+    assert ev_end is not None and len(ev_end.ts) == len(ev_end.frames)
+    assert np.all(np.diff(ev_end.ts) > 0)

@@ -12,6 +12,7 @@ class VadEvent:
     kind: str                     # "start" | "end" | "discard"
     frames: np.ndarray | None = None   # (T, D) faqat "end" da
     rois: np.ndarray | None = None     # (T, 88, 88) og'iz tasvirlari (bo'lsa)
+    ts: np.ndarray | None = None       # (T,) har kadr vaqti, soniya
 
 
 class VisualVAD:
@@ -31,12 +32,14 @@ class VisualVAD:
         self.max_frames = int(cfg["max_len_s"] * fps)
         self.pre = deque(maxlen=int(cfg["preroll_frames"]))
         self.rpre = deque(maxlen=int(cfg["preroll_frames"]))
+        self.tpre = deque(maxlen=int(cfg["preroll_frames"]))
         self.reset()
 
     def reset(self) -> None:
         self.active = False
         self.buf: list[np.ndarray] = []
         self.rbuf: list = []
+        self.tbuf: list[float] = []
         self.silence = 0
         self.above = 0
         self.baseline: float | None = None
@@ -45,6 +48,7 @@ class VisualVAD:
         self.activity = 0.0
         self.pre.clear()
         self.rpre.clear()
+        self.tpre.clear()
 
     def set_fps(self, fps: float) -> None:
         if fps > 5:
@@ -74,38 +78,44 @@ class VisualVAD:
         return None
 
     def update(self, vec: np.ndarray, openness: float, bs: np.ndarray | None,
-               roi: np.ndarray | None = None) -> VadEvent | None:
+               roi: np.ndarray | None = None, t: float | None = None) -> VadEvent | None:
         a = self._activity(openness, bs)
+        if t is None:
+            t = (self.tbuf[-1] if self.tbuf else (self.tpre[-1] if self.tpre else 0.0)) + 1.0 / self.fps
         if not self.active:
             self.pre.append(vec)
             self.rpre.append(roi)
+            self.tpre.append(t)
             self.above = self.above + 1 if a > self.on_th else 0
             if self.above >= self.on_frames:
                 self.active = True
                 self.buf = list(self.pre)
                 self.rbuf = list(self.rpre)
+                self.tbuf = list(self.tpre)
                 self.silence = 0
                 return VadEvent("start")
             return None
         self.buf.append(vec)
         self.rbuf.append(roi)
+        self.tbuf.append(t)
         self.silence = self.silence + 1 if a < self.off_th else 0
         if self.silence >= self.end_frames or len(self.buf) >= self.max_frames:
             return self._finish()
         return None
 
     def _finish(self) -> VadEvent:
-        frames, rois = self.buf, self.rbuf
+        frames, rois, ts = self.buf, self.rbuf, self.tbuf
         if self.silence:
             cut = max(1, len(frames) - self.silence + 2)
-            frames, rois = frames[:cut], rois[:cut]
+            frames, rois, ts = frames[:cut], rois[:cut], ts[:cut]
         self.active = False
-        self.buf, self.rbuf = [], []
+        self.buf, self.rbuf, self.tbuf = [], [], []
         self.rpre.clear()
+        self.tpre.clear()
         self.above = 0
         self.silence = 0
         self.pre.clear()
         if len(frames) < self.min_frames:
             return VadEvent("discard")
         r = np.stack(rois) if rois and all(x is not None for x in rois) else None
-        return VadEvent("end", np.stack(frames), r)
+        return VadEvent("end", np.stack(frames), r, np.asarray(ts, np.float64))

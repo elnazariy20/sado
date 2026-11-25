@@ -60,7 +60,9 @@ GROUPS = {
     "dct": slice(N_COORD + N_DEPTH + N_GEOM + N_BS, N_COORD + N_DEPTH + N_GEOM + N_BS + N_DCT),
 }
 FEAT_DIM = N_COORD + N_DEPTH + N_GEOM + N_BS + N_DCT   # 219
-FEAT_VERSION = 2
+FEAT_VERSION = 3          # v3: har ibora vaqt bo'yicha RATE_HZ ga keltiriladi + One-Euro silliqlash
+RATE_HZ = 25.0            # kanonik vaqt o'qi: kamera 15 yoki 30 kadr bersa ham ibora 25 Hz da saqlanadi
+LEGACY_HZ = {2: 15.0}     # v2 namunalar kadr bo'yicha yozilgan; o'sha paytdagi kamera 15 kadr/s edi
 
 
 @dataclass
@@ -238,3 +240,72 @@ def quality_warnings(gray: np.ndarray, allpts: np.ndarray, box, w: int) -> list[
     if face_w > 0 and abs(allpts[NOSE_TIP, 0] - mid) / face_w > 0.18:
         out.append("Kameraga to'g'ri qarang")
     return out
+
+
+# ---------------------------------------------------------------- vaqt o'qi va silliqlash
+def to_rate(seq: np.ndarray, ts: np.ndarray, hz: float = RATE_HZ) -> np.ndarray:
+    """Notekis vaqtda olingan kadrlarni (ts, soniya) teng qadamli hz panjaraga chiziqli interpolyatsiya.
+
+    Kamera yorug'likka qarab 15 yoki 30 kadr/s beradi; DTW va tezlik (delta) kadrlar soniga
+    bog'liq bo'lgani uchun har ibora bir xil vaqt o'qiga keltiriladi.
+    """
+    ts = np.asarray(ts, np.float64)
+    if len(seq) < 2 or ts[-1] - ts[0] <= 0:
+        return seq.astype(np.float32)
+    ts = np.maximum.accumulate(ts)              # monoton bo'lishi kafolatlanadi
+    n = max(2, int(round((ts[-1] - ts[0]) * hz)) + 1)
+    grid = ts[0] + np.arange(n) / hz
+    idx = np.clip(np.searchsorted(ts, grid, side="right") - 1, 0, len(ts) - 2)
+    span = ts[idx + 1] - ts[idx]
+    w = np.where(span > 0, (grid - ts[idx]) / np.where(span > 0, span, 1), 0.0)
+    w = np.clip(w, 0, 1)[:, None]
+    return (seq[idx] * (1 - w) + seq[idx + 1] * w).astype(np.float32)
+
+
+def nearest_rate(items: np.ndarray, ts: np.ndarray, hz: float = RATE_HZ) -> np.ndarray:
+    """Tasvirlar (roi) uchun: interpolyatsiya emas, eng yaqin kadr (shu panjarada)."""
+    ts = np.maximum.accumulate(np.asarray(ts, np.float64))
+    if len(items) < 2 or ts[-1] - ts[0] <= 0:
+        return items
+    n = max(2, int(round((ts[-1] - ts[0]) * hz)) + 1)
+    grid = ts[0] + np.arange(n) / hz
+    j = np.clip(np.searchsorted(ts, grid), 1, len(ts) - 1)
+    j = np.where(grid - ts[j - 1] < ts[j] - grid, j - 1, j)
+    return items[j]
+
+
+def retime(seq: np.ndarray, src_hz: float, dst_hz: float = RATE_HZ) -> np.ndarray:
+    """Teng qadamli ketma-ketlikni boshqa chastotaga o'tkazish (eski v2 namunalar uchun)."""
+    return to_rate(seq, np.arange(len(seq)) / src_hz, dst_hz)
+
+
+class OneEuro:
+    """One-Euro filtri (Casiez va b., CHI 2012): sekin harakatda titrashni kuchli so'ndiradi,
+    tez harakatda deyarli kechikmaydi. Kesish chastotasi: fc = min_cutoff + beta * |dx/dt|."""
+
+    def __init__(self, min_cutoff: float = 2.5, beta: float = 0.8, d_cutoff: float = 1.0):
+        self.min_cutoff, self.beta, self.d_cutoff = min_cutoff, beta, d_cutoff
+        self.x = self.dx = None
+        self.t = None
+
+    @staticmethod
+    def _alpha(fc, dt):
+        tau = 1.0 / (2 * np.pi * fc)
+        return 1.0 / (1.0 + tau / dt)
+
+    def reset(self) -> None:
+        self.x = self.dx = self.t = None
+
+    def __call__(self, x: np.ndarray, t: float) -> np.ndarray:
+        if self.x is None or self.t is None or t - self.t <= 0 or t - self.t > 0.5:
+            self.x, self.dx, self.t = x.astype(np.float32), np.zeros_like(x, np.float32), t
+            return self.x
+        dt = t - self.t
+        self.t = t
+        dx = (x - self.x) / dt
+        a_d = self._alpha(self.d_cutoff, dt)
+        self.dx = a_d * dx + (1 - a_d) * self.dx
+        fc = self.min_cutoff + self.beta * np.abs(self.dx)
+        a = self._alpha(fc, dt)
+        self.x = (a * x + (1 - a) * self.x).astype(np.float32)
+        return self.x

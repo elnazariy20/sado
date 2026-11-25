@@ -29,10 +29,14 @@ class Camera:
             cap = cv2.VideoCapture(self.index)
         if not cap.isOpened():
             raise RuntimeError("Kamera ochilmadi. Boshqa dastur kamerani band qilmaganini tekshiring.")
+        cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))   # 720p da USB tezligi
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
         cap.set(cv2.CAP_PROP_FPS, self.fps)
         cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        # Avto ekspozitsiya majburan yoqiladi: drayver qo'lda rejimni eslab qolsa tasvir qop-qora bo'ladi.
+        # (Qorong'ida drayver o'zi 15 kadr/s ga tushadi — yorug' xonada 30 kadr/s.)
+        cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, 0.75)
         self._cap = cap
         self._run = True
         self._thread = threading.Thread(target=self._loop, daemon=True, name="sado-camera")

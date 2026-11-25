@@ -4,6 +4,8 @@ Hamma narsa haqiqiy hisoblangan sonlardan chiziladi (features.py dagi vektor), b
 """
 from __future__ import annotations
 
+import time
+
 import numpy as np
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen, QPixmap, QPolygonF
@@ -82,6 +84,7 @@ class MathPanel(QGroupBox):
         super().__init__("Lab matematikasi — jonli hisob")
         self.buf = np.zeros((HIST, FEAT_DIM), np.float32)
         self.n = 0
+        self._last_draw = 0.0
         v = QVBoxLayout(self)
 
         top = QHBoxLayout()
@@ -138,7 +141,7 @@ class MathPanel(QGroupBox):
         self.seg_lbl.setMinimumHeight(170)
         self.seg_lbl.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         v.addWidget(self.seg_lbl)
-        self.seg_info = QLabel("Ibora aytilgach, uning to'liq matritsasi shu yerda chiqadi.")
+        self.seg_info = QLabel("Ibora aytilgach, uning to'liq matritsasi (25 Hz vaqt o'qida) shu yerda chiqadi.")
         self.seg_info.setObjectName("muted")
         self.seg_info.setWordWrap(True)
         v.addWidget(self.seg_info)
@@ -156,7 +159,9 @@ class MathPanel(QGroupBox):
         g = vec[GROUPS["geom"]]
         for lbl, (_, idx, k) in zip(self.geom_vals, GEOM_ROWS[:8]):
             lbl.setText(f"{g[idx] * k:7.3f}")
-        if self.n >= 2:
+        now = time.monotonic()
+        if self.n >= 2 and now - self._last_draw >= 0.12:   # matritsa rasmi ~8 Hz — video silliq qoladi
+            self._last_draw = now
             m = self.buf[-min(self.n, HIST):].T
             w = max(300, self.live_lbl.width())
             self.live_lbl.setPixmap(matrix_pixmap(
@@ -165,7 +170,7 @@ class MathPanel(QGroupBox):
     def show_segment(self, seq: np.ndarray, label: str = "") -> None:
         t = seq.shape[0]
         w = max(300, self.seg_lbl.width())
-        self.seg_lbl.setPixmap(matrix_pixmap(seq.T, w, 170, f"Oxirgi ibora matritsasi: {t} kadr × 219"))
+        self.seg_lbl.setPixmap(matrix_pixmap(seq.T, w, 170, f"Oxirgi ibora matritsasi: {t} qadam (25 Hz, {t / 25:.2f} s) × 219"))
         self.seg_info.setText(f"{label}{t} × 219 = {t * FEAT_DIM} son. Tanish shu matritsani namunalar bilan "
                               "DTW (vaqtni moslashtiruvchi masofa) orqali solishtiradi.")
 

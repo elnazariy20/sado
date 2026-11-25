@@ -25,6 +25,11 @@ llm:
   pause_s: 2.5             # gap rejimida shu qadar jimlikdan keyin gap yakunlanadi
   timeout_s: 25
 
+smoothing:                 # One-Euro filtri: lab nuqtalari titrashini so'ndiradi
+  enabled: true
+  min_cutoff: 2.5          # Hz: kichik = sekin harakatda kuchliroq silliqlash
+  beta: 0.8                # katta = tez harakatda kamroq kechikish
+
 vad:                       # Vizual VAD: gap boshi va oxirini og'iz harakatidan topish
   on_threshold: 0.055      # faollik shundan oshsa -> gap boshlandi
   off_threshold: 0.030     # faollik shundan pasaysa -> jimlik

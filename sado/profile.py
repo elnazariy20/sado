@@ -155,18 +155,21 @@ class Profile:
         return db
 
     def _load_templates(self) -> dict[str, list[np.ndarray]]:
-        from .features import FEAT_DIM, FEAT_VERSION
+        from .features import FEAT_DIM, FEAT_VERSION, LEGACY_HZ, retime
         self._db = self._db_open()
         self._dblock = threading.Lock()
         self._rowids: dict[str, list[int]] = {}
         out: dict[str, list[np.ndarray]] = {}
-        for rid, k, src, blob in self._db.execute(
-                "SELECT id, key, src, feat FROM samples WHERE ver=? ORDER BY id", (FEAT_VERSION,)):
+        vers = [FEAT_VERSION, *LEGACY_HZ]
+        q = f"SELECT id, key, src, feat, ver FROM samples WHERE ver IN ({','.join('?' * len(vers))}) ORDER BY id"
+        for rid, k, src, blob, ver in self._db.execute(q, vers):
             try:   # AAD = qator metadatasi: kalit/versiya/manba o'zgartirilsa shifr ochilmaydi
-                raw = decrypt(self._key, blob, _aad("feat", k, FEAT_VERSION, src))
+                raw = decrypt(self._key, blob, _aad("feat", k, ver, src))
             except Exception:  # noqa: BLE001
                 continue       # buzilgan yoki o'zgartirilgan qator e'tiborsiz qoldiriladi
             a = np.load(io.BytesIO(raw), allow_pickle=False)
+            if ver in LEGACY_HZ and a.ndim == 2:
+                a = retime(a, LEGACY_HZ[ver])   # eski namuna: kadr o'qi -> 25 Hz vaqt o'qi
             if a.ndim == 2 and a.shape[1] == FEAT_DIM:
                 out.setdefault(k, []).append(a)
                 self._rowids.setdefault(k, []).append(rid)
