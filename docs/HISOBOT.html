@@ -1,0 +1,283 @@
+<title>Sado — loyiha hisoboti</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: bitta o'qish ustuni (~70 belgi), keng diagrammalar va jadvallar o'z konteynerida; bosqichlar haqiqiy ketma-ketlik bo'lgani uchun raqamlangan */
+:root {
+  --bg: #f7f8fa; --surface: #ffffff; --fg: #16202e; --muted: #5b6676; --line: #dde2ea;
+  --ink: #1f3a68; --lip: #c8484f; --lip-soft: #fbe9ea; --ok: #1d7a4a; --ok-soft: #e3f4ea; --warn: #9a6a00;
+  --code-bg: #eef1f6;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", Consolas, ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f141c; --surface: #161d28; --fg: #e6ebf2; --muted: #9aa6b6; --line: #2a3443;
+  --ink: #8fb0e8; --lip: #ef7a80; --lip-soft: #3a1f24; --ok: #5cc98d; --ok-soft: #15301f; --warn: #e0b040;
+  --code-bg: #1c2532; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f141c; --surface: #161d28; --fg: #e6ebf2; --muted: #9aa6b6; --line: #2a3443;
+  --ink: #8fb0e8; --lip: #ef7a80; --lip-soft: #3a1f24; --ok: #5cc98d; --ok-soft: #15301f; --warn: #e0b040;
+  --code-bg: #1c2532; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 16px; line-height: 1.6; }
+.wrap { max-width: 880px; margin: 0 auto; padding-block: 40px 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-size: 2.3rem; line-height: 1.15; margin: 0 0 .4rem; color: var(--ink); text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-size: 1.45rem; margin: 3rem 0 .8rem; color: var(--ink); text-wrap: balance; }
+h3 { font-size: 1.08rem; margin: 1.6rem 0 .4rem; }
+p, li { max-width: 68ch; }
+.lead { font-size: 1.12rem; color: var(--muted); max-width: 64ch; }
+.eyebrow { font: 500 .78rem var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--lip); }
+code, .mono { font-family: var(--f-mono); font-size: .9em; }
+code { background: var(--code-bg); padding: .08em .35em; border-radius: 4px; }
+.formula { font-family: var(--f-mono); background: var(--code-bg); padding: .7rem 1rem; border-radius: 6px;
+  overflow-x: auto; white-space: pre; font-size: .9rem; line-height: 1.55; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 1.6rem 0; }
+.fact { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .8rem 1rem; }
+.fact b { display: block; font: 600 1.5rem var(--f-mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+.fact span { color: var(--muted); font-size: .88rem; }
+.diagram { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 1.2rem 0; }
+.diagram svg { display: block; min-width: 760px; width: 100%; height: auto; }
+.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; counter-reset: s; }
+.steps > li { counter-increment: s; display: grid; grid-template-columns: 2.4rem 1fr; gap: 12px; max-width: none; }
+.steps > li::before { content: counter(s); font: 600 1rem var(--f-mono); color: var(--lip); background: var(--lip-soft);
+  width: 2.2rem; height: 2.2rem; border-radius: 50%; display: grid; place-items: center; }
+.steps > li > div { min-width: 0; }
+.steps h3 { margin: .2rem 0 .3rem; }
+.tbl { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; background: var(--surface); }
+th, td { text-align: left; padding: .5rem .7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; }
+td.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.good { color: var(--ok); font-weight: 600; }
+.bad { color: var(--lip); font-weight: 600; }
+.note { border-left: 3px solid var(--warn); padding: .3rem 0 .3rem 1rem; color: var(--fg); margin: 1.2rem 0; }
+.groups { display: flex; height: 34px; border-radius: 6px; overflow: hidden; margin: .8rem 0 .3rem; font: 500 .75rem var(--f-mono); }
+.groups div { display: grid; place-items: center; color: #fff; white-space: nowrap; overflow: hidden; }
+.legend { color: var(--muted); font-size: .85rem; }
+footer { margin-top: 4rem; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+@media (max-width: 520px) { h1 { font-size: 1.8rem; } }
+</style>
+
+<div class="wrap">
+  <div class="eyebrow">Sado · v0.3 · 2026-yil 25-noyabr</div>
+  <h1>Sado: lab harakatidan ovoz</h1>
+  <p class="lead">Ovozi yo'q odam kameraga qarab ovozsiz gapiradi. Sado lab harakatini o'qiydi, qaysi iborani aytganini topadi va uni ovoz chiqarib aytadi. Hammasi shu kompyuterda, internetsiz ishlaydi.</p>
+
+  <div class="facts">
+    <div class="fact"><b>219</b><span>har kadrda hisoblanadigan son</span></div>
+    <div class="fact"><b>300</b><span>ibora: 30 asosiy + 270 qo'shimcha</span></div>
+    <div class="fact"><b>~50 ms</b><span>300 ibora ichidan tanish</span></div>
+    <div class="fact"><b>0</b><span>internetga chiqish (ishlash paytida)</span></div>
+  </div>
+
+  <h2>Qisqacha: qanday ishlaydi</h2>
+  <p>Tizim neyron tarmoqsiz, o'lchanadigan matematika bilan ishlaydi. Avval odam har iborani bir necha marta ovozsiz aytib, o'z namunalarini yozadi (kalibrovka). Keyin jonli rejimda yangi aytilgan iborani shu namunalar bilan solishtiradi va eng o'xshashini tanlaydi. Har bir odamning labi boshqacha bo'lgani uchun model umumiy emas, aynan shu odamga moslanadi.</p>
+
+  <div class="diagram" role="img" aria-label="Kameradan ovozgacha bo'lgan yo'l: kamera, yuz nuqtalari, 219 son, silliqlash, gap chegarasi, 25 Hz, normallash, DTW, qaror, ovoz">
+    <svg viewBox="0 0 980 250" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans, Segoe UI, sans-serif">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+        </marker>
+      </defs>
+      <g font-size="13" fill="var(--fg)">
+        <!-- 1-qator -->
+        <rect x="10" y="20" width="140" height="62" rx="8" fill="var(--surface)" stroke="var(--line)"/>
+        <text x="80" y="46" text-anchor="middle" font-weight="600">Kamera</text>
+        <text x="80" y="66" text-anchor="middle" fill="var(--muted)" font-size="12">15–30 kadr/s</text>
+
+        <rect x="200" y="20" width="160" height="62" rx="8" fill="var(--surface)" stroke="var(--line)"/>
+        <text x="280" y="46" text-anchor="middle" font-weight="600">Yuz nuqtalari</text>
+        <text x="280" y="66" text-anchor="middle" fill="var(--muted)" font-size="12">MediaPipe · 478 nuqta</text>
+
+        <rect x="410" y="20" width="160" height="62" rx="8" fill="var(--lip-soft)" stroke="var(--lip)"/>
+        <text x="490" y="46" text-anchor="middle" font-weight="600">219 son / kadr</text>
+        <text x="490" y="66" text-anchor="middle" fill="var(--muted)" font-size="12">geometriya + piksel</text>
+
+        <rect x="620" y="20" width="150" height="62" rx="8" fill="var(--surface)" stroke="var(--line)"/>
+        <text x="695" y="46" text-anchor="middle" font-weight="600">One-Euro</text>
+        <text x="695" y="66" text-anchor="middle" fill="var(--muted)" font-size="12">titrashni so'ndirish</text>
+
+        <rect x="820" y="20" width="150" height="62" rx="8" fill="var(--surface)" stroke="var(--line)"/>
+        <text x="895" y="46" text-anchor="middle" font-weight="600">Gap chegarasi</text>
+        <text x="895" y="66" text-anchor="middle" fill="var(--muted)" font-size="12">vizual VAD</text>
+
+        <!-- 2-qator -->
+        <rect x="820" y="160" width="150" height="62" rx="8" fill="var(--surface)" stroke="var(--line)"/>
+        <text x="895" y="186" text-anchor="middle" font-weight="600">25 Hz vaqt o'qi</text>
+        <text x="895" y="206" text-anchor="middle" fill="var(--muted)" font-size="12">T × 219 matritsa</text>
+
+        <rect x="620" y="160" width="150" height="62" rx="8" fill="var(--surface)" stroke="var(--line)"/>
+        <text x="695" y="186" text-anchor="middle" font-weight="600">Normallash</text>
+        <text x="695" y="206" text-anchor="middle" fill="var(--muted)" font-size="12">z, og'irlik, tezlik</text>
+
+        <rect x="410" y="160" width="160" height="62" rx="8" fill="var(--lip-soft)" stroke="var(--lip)"/>
+        <text x="490" y="186" text-anchor="middle" font-weight="600">Filtr + DTW</text>
+        <text x="490" y="206" text-anchor="middle" fill="var(--muted)" font-size="12">namunalar bilan solishtirish</text>
+
+        <rect x="200" y="160" width="160" height="62" rx="8" fill="var(--surface)" stroke="var(--line)"/>
+        <text x="280" y="186" text-anchor="middle" font-weight="600">Qaror</text>
+        <text x="280" y="206" text-anchor="middle" fill="var(--muted)" font-size="12">ayt / so'ra / qaytar</text>
+
+        <rect x="10" y="160" width="140" height="62" rx="8" fill="var(--ok-soft)" stroke="var(--ok)"/>
+        <text x="80" y="186" text-anchor="middle" font-weight="600">Ovoz</text>
+        <text x="80" y="206" text-anchor="middle" fill="var(--muted)" font-size="12">o'z yozuvi yoki TTS</text>
+      </g>
+      <g stroke="var(--muted)" stroke-width="1.6" fill="none" marker-end="url(#ar)">
+        <path d="M150 51 H196"/><path d="M360 51 H406"/><path d="M570 51 H616"/><path d="M770 51 H816"/>
+        <path d="M895 82 V156"/>
+        <path d="M820 191 H774"/><path d="M620 191 H574"/><path d="M410 191 H364"/><path d="M200 191 H154"/>
+      </g>
+      <text x="490" y="124" text-anchor="middle" font-size="12" fill="var(--muted)">kalibrovkada natija bazaga yoziladi · jonli rejimda bazadagi namunalar bilan solishtiriladi</text>
+    </svg>
+  </div>
+
+  <h2>Bosqichma-bosqich</h2>
+  <ol class="steps">
+    <li><div>
+      <h3>Kamera kadr oladi</h3>
+      <p>Alohida oqim kameradan faqat eng oxirgi kadrni saqlaydi. Ishlov sekinlashsa, eski kadrlar tashlab yuboriladi va kechikish to'planmaydi. Ilova ochilganda kamera avtomatik ekspozitsiyaga va MJPG formatiga o'rnatiladi. Har kadrga olingan vaqti yozib qo'yiladi: keyingi bosqichlarga u kerak bo'ladi.</p>
+    </div></li>
+    <li><div>
+      <h3>Yuzdan 478 ta nuqta topiladi</h3>
+      <p>Google'ning MediaPipe Face Landmarker modeli (3,7 MB) yuzdagi 478 nuqtaning x, y, z koordinatalarini va 52 ta ifoda koeffitsientini beradi. Sado bulardan 40 ta lab nuqtasini (20 tashqi, 20 ichki) va og'izga tegishli 28 ta ifodani oladi. Bir kadrni ishlash 15 ms davom etadi.</p>
+    </div></li>
+    <li><div>
+      <h3>Har kadr 219 sonli vektorga aylanadi</h3>
+      <p>Vektor 5 guruhdan iborat. Har guruh lab harakatining boshqa tomonini o'lchaydi:</p>
+      <div class="groups" aria-hidden="true">
+        <div style="flex:80;background:#3b5b92">koordinata 80</div>
+        <div style="flex:40;background:#5a7bb5">chuqurlik 40</div>
+        <div style="flex:12;background:#c8484f">12</div>
+        <div style="flex:28;background:#8a6fb0">ifoda 28</div>
+        <div style="flex:59;background:#3f8a6a">piksel DCT 59</div>
+      </div>
+      <div class="tbl"><table>
+        <thead><tr><th>Guruh</th><th>Son</th><th>Nimani o'lchaydi</th></tr></thead>
+        <tbody>
+          <tr><td>Koordinata</td><td class="num">80</td><td>40 nuqtaning (x, y) joyi. Og'iz markazi 0 ga keltiriladi, og'iz kengligi 1 ga teng qilinadi va bosh egilishi to'g'rilanadi. Shu sabab kameradan uzoq-yaqinlik va boshning qiyshayishi natijaga ta'sir qilmaydi.</td></tr>
+          <tr><td>Chuqurlik</td><td class="num">40</td><td>Shu nuqtalarning z qiymati. "O", "u" kabi tovushlarda lab oldinga cho'ziladi, buni faqat chuqurlik ko'rsatadi.</td></tr>
+          <tr><td>O'lchovlar</td><td class="num">12</td><td>Ichki va tashqi og'iz yuzasi (Gauss shoelace formulasi), uch joyda ochilish, lab qalinliklari, balandlik, kenglik, jag' ochilishi, assimetriya.</td></tr>
+          <tr><td>Ifoda</td><td class="num">28</td><td>MediaPipe'ning og'iz ifoda koeffitsientlari: lab qisish, cho'zish, burchaklar va boshqalar.</td></tr>
+          <tr><td>Piksel DCT</td><td class="num">59</td><td>Og'iz qismi 64×32 kulrang matritsaga tekislanadi, kontrasti oshiriladi (CLAHE), so'ng 2D diskret kosinus o'zgartirish olinadi. Past chastotali 59 koeffitsient tish, til va og'iz ichi ko'rinishini saqlaydi. Bu ma'lumot nuqtalarda yo'q.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Shoelace formulasi og'iz ko'pburchagining yuzasini nuqtalar koordinatasidan aniq hisoblaydi:</p>
+      <div class="formula">S = ½ · | Σ (xᵢ · yᵢ₊₁ − xᵢ₊₁ · yᵢ) |</div>
+    </div></li>
+    <li><div>
+      <h3>Titrash so'ndiriladi (One-Euro filtri)</h3>
+      <p>Kam yorug'likda nuqtalar har kadrda biroz sakraydi. One-Euro filtri lab sekin harakatlanganda kuchli silliqlaydi, tez harakatda esa deyarli kechikmaydi, chunki kesish chastotasi harakat tezligiga qarab o'zgaradi:</p>
+      <div class="formula">fc = min_cutoff + β · |dx/dt|        (min_cutoff = 2,5 Hz, β = 0,8)
+α  = 1 / (1 + 1 / (2π · fc · Δt))
+x̂ₜ = α · xₜ + (1 − α) · x̂ₜ₋₁</div>
+      <p>Δt kadrlarning haqiqiy vaqtidan olinadi, shuning uchun filtr 15 va 30 kadr/s da bir xil ishlaydi. O'lchov: titrash 35% kamayadi, kechikish taxminan 33 ms.</p>
+    </div></li>
+    <li><div>
+      <h3>Gapning boshi va oxiri topiladi (vizual VAD)</h3>
+      <p>Tugma bosish shart emas. Faollik og'iz ochilishining tinch holatdan farqi, ochilish tezligi va ifoda o'zgarishidan hisoblanadi. Tinch holat jim paytda sekin yangilanib boradi, shuning uchun har odamga o'zi moslashadi.</p>
+      <div class="formula">faollik = |ochilish − tinch_holat| + 2 · |Δochilish| + 1,5 · |Δifoda|</div>
+      <p>Faollik 3 kadr ketma-ket 0,055 dan oshsa, gap boshlangan hisoblanadi. 0,45 s davomida 0,030 dan past tursa, gap tugaydi. Boshlanishidan oldingi 6 kadr ham qo'shib olinadi, shunda iboraning birinchi harakati yo'qolmaydi.</p>
+    </div></li>
+    <li><div>
+      <h3>Ibora 25 Hz vaqt o'qiga keltiriladi</h3>
+      <p>Kamera yorug' xonada 30, qorong'ida 15 kadr/s beradi. Kadrlar soni bo'yicha solishtirilsa, 15 kadrda yozilgan namuna bilan 30 kadrda aytilgan ibora ikki baravar farq qiladi. Shuning uchun har ibora kadr vaqtlari bo'yicha teng qadamli 25 Hz panjaraga chiziqli interpolyatsiya qilinadi. Natija: T qadam × 219 son matritsa. Masalan, 1,93 soniyalik ibora 49 qadam bo'ladi.</p>
+    </div></li>
+    <li><div>
+      <h3>Normallash va og'irliklar</h3>
+      <p>Har son shu odamning barcha namunalari bo'yicha standartlashtiriladi. Guruhlar masofaga belgilangan ulush bilan qo'shiladi: koordinata 28%, ifoda 20%, piksel 25%, o'lchovlar 17%, chuqurlik 10%. Bunda katta guruh kichigini bosib ketmaydi. So'ng har qadamga tezlik (delta) qo'shiladi, chunki labning qaysi yo'nalishda harakatlanayotgani ham muhim.</p>
+      <div class="formula">z = (x − μ) / σ            μ, σ — shu odam namunalaridan
+wᵍ = √(ulushᵍ / o'lchamᵍ · 219)
+x′ₜ = (xₜ₊₁ − xₜ₋₁) / 2         (tezlik, 1,5 og'irlik bilan)</div>
+    </div></li>
+    <li><div>
+      <h3>Tezkor filtr, keyin DTW</h3>
+      <p>Avval har bir namuna qisqa 12 qadamli nusxaga keltiriladi va bitta matritsa ko'paytmasi bilan kosinus o'xshashlik hisoblanadi. Shu orqali 300 iboradan eng yaqin 5 tasi bir zumda ajratiladi. Keyin ular bilan DTW (Dynamic Time Warping) qo'llanadi. DTW ikki ketma-ketlikni vaqt bo'yicha cho'zib-qisqartirib moslaydi, shuning uchun sekin va tez aytilgan bir xil ibora bir-biriga yaqin chiqadi.</p>
+      <div class="formula">d(i, j) = ‖aᵢ − bⱼ‖          (BLAS matritsa ko'paytmasi orqali)
+D(i, j) = d(i, j) + min( D(i−1, j), D(i, j−1), D(i−1, j−1) )
+masofa  = D(n, m) / (n + m)      Sakoe-Chiba oynasi: 35%</div>
+      <p>DTW yadrosi numba bilan mashina kodiga kompilyatsiya qilingan. 300 ibora × 10 namunada tanish taxminan 50 ms oladi.</p>
+    </div></li>
+    <li><div>
+      <h3>Qaror: aytish, so'rash yoki qaytarish</h3>
+      <p>Eng yaxshi ikki ibora orasidagi nisbiy farq (margin) va "tushunmadim" chegarasi hisoblanadi. Chegara shu odamning o'z namunalaridan olinadi: bir iboraning namunalari bir-biridan odatda qancha farq qilishining medianasi × 2.</p>
+      <div class="formula">margin = (d₂ − d₁) / d₂
+d₁ > chegara          → "Tushunmadim, qaytaring"
+margin ≥ 0,18         → darhol ovoz chiqariladi
+aks holda             → 3 ta variant ko'rsatilib, tasdiq so'raladi</div>
+      <p>Namunalar hali kam bo'lsa (chegara hisoblanmagan bo'lsa), ilova o'zi aytib yubormaydi, doim tasdiq so'raydi. Tasdiqlangan ibora yangi namuna bo'lib saqlanadi va tizim foydalanish davomida o'rganib boradi.</p>
+    </div></li>
+    <li><div>
+      <h3>Ovoz chiqariladi</h3>
+      <p>Har ibora uchun avval odamning o'z (yoki roziligi bilan yaqinining) yozib olingan ovozi qo'yiladi. U yo'q bo'lsa, oflayn TTS ishlaydi: o'zbekcha uchun Silero <span class="mono">uzb_saida</span>, rus va ingliz tillari uchun Windows ovozi. 300 iboraning hammasi 37 soniyada ovozlanadi. Gapirish tili va ovoz tili alohida tanlanadi, ya'ni o'zbekcha gapirib, ruscha ovoz chiqarish mumkin.</p>
+    </div></li>
+  </ol>
+
+  <h2>Gap rejimi (LLM)</h2>
+  <p>Odam bir nechta iborani ketma-ket aytsa, har bo'lak uchun eng ehtimolli 3 variant olinadi. Lokal LLM (Ollama, <span class="mono">qwen3.5:4b</span>, videokartada) bo'laklardan to'g'ri gap tuzadi. Masalan, "suv" + "iliq" + "bering" bo'laklaridan "Iltimos, menga iliq suv bering" gapi chiqadi. LLM tanlovi o'rganish uchun saqlanmaydi: u ham adashishi mumkin va xato namuna bazani buzadi.</p>
+
+  <h2>Kalibrovka</h2>
+  <p>1-bosqich: 30 ta asosiy ibora (salom, rahmat, suv, og'riyapti, shifokorni chaqiring va boshqalar), har biri 10 martadan, jami 300 takror. 2-bosqich: 300 ta ibora (3000 takror, taxminan 2–3 soat, bir necha kunga bo'lib yozish mumkin). Har takror tugashi bilan avtomatik saqlanadi, yozilgan namunalar soni ekranning pastida doim ko'rinib turadi.</p>
+
+  <h2>Ma'lumot va xavfsizlik</h2>
+  <ul>
+    <li>Har mijoz alohida profil. PIN diskda saqlanmaydi: shifrlash kaliti PIN'dan scrypt orqali olinadi.</li>
+    <li>Har bir namuna bazada AES-256-GCM bilan alohida shifrlanadi. Qator ma'lumotlari (qaysi ibora, versiya, manba) shifrga bog'langan: kimdir namunani boshqa iboraga ko'chirsa, u ochilmaydi.</li>
+    <li>To'liq yuz videosi hech qachon saqlanmaydi. Faqat lab raqamlari va 88×88 og'iz tasviri saqlanadi (keyingi neyron tarmoq uchun).</li>
+    <li>Ishlash paytida tarmoqqa chiqish dastur ichidan bloklangan. Model fayllari SHA-256 xesh bilan tekshirilib, keyin yuklanadi.</li>
+  </ul>
+
+  <h2>Bugungi o'lchovlar</h2>
+  <h3>Kechikish (haqiqiy kamera, shu noutbuk)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Bosqich</th><th>Vaqt</th><th>Izoh</th></tr></thead>
+    <tbody>
+      <tr><td>Kamera ekspozitsiyasi</td><td class="num">62 ms</td><td>Qorong'i xonada drayver har kadrga shuncha yorug'lik yig'adi, shuning uchun 15 kadr/s. Yorug' xonada 30 kadr/s.</td></tr>
+      <tr><td>Yuz nuqtalari + 219 son</td><td class="num">15 ms</td><td>MediaPipe, protsessorda (Windows'da GPU rejimi yo'q)</td></tr>
+      <tr><td>Kadrdan ekrangacha (dastur)</td><td class="num">31 ms</td><td>Kadr olingandan ekranga chizilgunicha</td></tr>
+      <tr><td>Tanish (300 ibora)</td><td class="num">~50 ms</td><td>Tezkor filtr + DTW</td></tr>
+      <tr><td>Ovoz (Silero, 1 ibora)</td><td class="num">70 ms</td><td>Protsessorda. GPU'da 95 ms chiqdi: videokartani LLM band qiladi.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Asosiy kechikish dasturda emas, kamerada. Xonani yoritsangiz kamera o'zi 30 kadr/s ga o'tadi: harakat ikki baravar silliqroq bo'ladi va aniqlik oshadi.</p>
+
+  <h3>Algoritm tajribasi</h3>
+  <p>Sun'iy tajriba: 30 ta ibora 8 ta umumiy lab shaklidan (vizemadan) tuzilgan, xuddi haqiqiy tildagidek. Namunalar 15 kadr/s da yozilgan, aytish tezligi ±20% o'zgaradi. Bu haqiqiy odamdagi aniqlik emas, algoritm o'zgarishlarining ta'sirini ko'rsatadi. Qayta ishga tushirish: <code>scripts\algo_bench.py</code>.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Sharoit</th><th>Eski usul</th><th>25 Hz vaqt o'qi</th><th>+ One-Euro</th></tr></thead>
+    <tbody>
+      <tr><td>Aytish 30 kadr/s da (yorug'lik o'zgardi)</td><td class="num bad">30,0%</td><td class="num">99,4%</td><td class="num good">99,4%</td></tr>
+      <tr><td>Aytish 15 kadr/s da</td><td class="num">95,0%</td><td class="num">95,6%</td><td class="num good">98,3%</td></tr>
+      <tr><td>30 kadr/s, kuchli shovqin</td><td class="num bad">28,3%</td><td class="num">83,3%</td><td class="num good">92,2%</td></tr>
+      <tr><td>15 kadr/s, kuchli shovqin</td><td class="num">77,2%</td><td class="num">86,1%</td><td class="num good">91,7%</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Modellar va texnologiyalar</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Qism</th><th>Nima</th><th>Qayerda ishlaydi</th></tr></thead>
+    <tbody>
+      <tr><td>Yuz nuqtalari</td><td>MediaPipe Face Landmarker, float16, 3,7 MB (Apache-2.0)</td><td>Protsessor</td></tr>
+      <tr><td>Tanish</td><td>O'z matematik modelimiz: 219 son + DTW, numba</td><td>Protsessor</td></tr>
+      <tr><td>Gap tuzish</td><td>Ollama, qwen3.5:4b</td><td>Videokarta (RTX 2050)</td></tr>
+      <tr><td>O'zbekcha ovoz</td><td>Silero v5 CIS, <span class="mono">uzb_saida</span>, 92 MB (MIT)</td><td>Protsessor (sozlamada GPU ham bor)</td></tr>
+      <tr><td>Ilova</td><td>Python 3.11, PySide6, SQLite, cryptography, torch 2.15 (CUDA 13.2)</td><td>Hammasi <span class="mono">D:\Projects\sado</span> ichida</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Hozir nima qilish kerak</h2>
+  <ol>
+    <li>Xonani yorug' qiling va 1-bosqichni yozing: 30 ibora × 10 marta.</li>
+    <li><b>Natija</b> bo'limida <b>Aniqlikni o'lchash</b> tugmasini bosing. Bu sizning labingizdagi haqiqiy aniqlik bo'ladi.</li>
+    <li>Natijaga qarab sezgirlik sozlanadi: margin va "tushunmadim" chegarasi.</li>
+  </ol>
+  <h3>Keyingi bosqichlar</h3>
+  <ul>
+    <li>Bazadagi og'iz tasvirlari bilan neyron tarmoqni moslashtirish (Auto-AVSR). Bu videokartada ishlaydi va DTW'dan kuchliroq bo'lishi kutilmoqda.</li>
+    <li>Gap chegarasini (VAD) haqiqiy yozuvlar asosida aniq sozlash.</li>
+    <li>Kichik alohida qurilma: kamera, ekran va karnay bitta korpusda.</li>
+  </ul>
+
+  <footer>Sado · D:\Projects\sado · commit a0eda22 · barcha raqamlar 2026-yil 25-noyabrda shu kompyuterda o'lchangan.</footer>
+</div>
