@@ -12,6 +12,7 @@ from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen, QPixmap, QPolyg
 from PySide6.QtWidgets import QGridLayout, QGroupBox, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout
 
 from ..features import FEAT_DIM, GROUPS, N_COORD
+from . import theme as T
 
 MIN_BAND = 22   # piksel: eng kichik guruh polosasi
 HIST = 90   # jonli matritsada ko'rsatiladigan oxirgi kadrlar soni (~3-6 s)
@@ -29,11 +30,11 @@ GEOM_ROWS = [
 
 
 def heat_rgb(z: np.ndarray) -> np.ndarray:
-    """z (taxminan -2.5..2.5) -> diverging rang: ko'k (manfiy) - oq - qizil (musbat)."""
+    """z (taxminan -2.5..2.5) -> diverging rang: ko'k (manfiy) - karta foni (0) - marjon (musbat)."""
     t = np.clip(z / 2.5, -1, 1)[..., None]
-    white = np.array([255, 255, 255], np.float32)
-    blue = np.array([37, 99, 235], np.float32)
-    red = np.array([220, 38, 38], np.float32)
+    white = np.array([20, 28, 41], np.float32)       # 0 = fon rangi (qorong'i mavzu)
+    blue = np.array([77, 140, 255], np.float32)
+    red = np.array([255, 107, 107], np.float32)
     rgb = np.where(t < 0, white + (blue - white) * (-t), white + (red - white) * t)
     return np.ascontiguousarray(rgb.astype(np.uint8))
 
@@ -50,10 +51,10 @@ def matrix_pixmap(mat_dt: np.ndarray, w: int, h: int, title: str) -> QPixmap:
     (kichik guruhlar ham ko'rinadigan bo'lishi uchun polosa kamida MIN_BAND piksel)."""
     z = zscore_rows(mat_dt)
     pm = QPixmap(w, h)
-    pm.fill(QColor("#ffffff"))
+    pm.fill(QColor(T.CARD))
     p = QPainter(pm)
     p.setFont(QFont("Segoe UI", 8))
-    p.setPen(QColor("#111827"))
+    p.setPen(QColor(T.TEXT))
     p.drawText(4, 12, title)
     left, top = 150, 18
     area_w, area_h = w - left - 4, h - top - 2
@@ -68,10 +69,10 @@ def matrix_pixmap(mat_dt: np.ndarray, w: int, h: int, title: str) -> QPixmap:
         p.drawImage(left, int(y), img.scaled(area_w, max(1, int(round(bh))),
                                              Qt.AspectRatioMode.IgnoreAspectRatio,
                                              Qt.TransformationMode.FastTransformation))
-        p.setPen(QColor("#374151"))
+        p.setPen(QColor(T.MUTED))
         p.drawText(4, int(y + bh / 2 + 4), name)
         y += bh
-        p.setPen(QPen(QColor("#111827"), 1))
+        p.setPen(QPen(QColor(T.BORDER), 1))
         p.drawLine(left - 6, int(y), w - 4, int(y))
     p.end()
     return pm
@@ -90,12 +91,12 @@ class MathPanel(QGroupBox):
         top = QHBoxLayout()
         self.mouth_lbl = QLabel()
         self.mouth_lbl.setFixedSize(192, 96)
-        self.mouth_lbl.setStyleSheet("background:#111827;border-radius:6px;")
+        self.mouth_lbl.setStyleSheet(f"background:{T.VIDEO_BG};border-radius:8px;border:1px solid {T.BORDER};")
         self.mouth_lbl.setToolTip("Og'iz piksel matritsasi: affin almashtirish bilan tekislangan 64×32 "
                                   "kulrang tasvir. Undan 2D DCT orqali 59 koeffitsient olinadi.")
         self.pts_lbl = QLabel()
         self.pts_lbl.setFixedSize(192, 96)
-        self.pts_lbl.setStyleSheet("background:#111827;border-radius:6px;")
+        self.pts_lbl.setStyleSheet(f"background:{T.VIDEO_BG};border-radius:8px;border:1px solid {T.BORDER};")
         self.pts_lbl.setToolTip("40 ta lab nuqtasi (normallangan: markaz 0, kenglik 1, egilish to'g'rilangan). "
                                 "Rang = chuqurlik z.")
         cap1 = QLabel("64×32 piksel matritsa")
@@ -120,7 +121,7 @@ class MathPanel(QGroupBox):
             a = QLabel(name + ":")
             a.setObjectName("muted")
             b = QLabel("—")
-            b.setStyleSheet("font-family:Consolas; font-weight:600;")
+            b.setStyleSheet(f"font-family:{T.MONO}; font-weight:600; color:{T.ACCENT_HI};")
             grid.addWidget(a, i, 0)
             grid.addWidget(b, i, 1)
             self.geom_vals.append(b)
@@ -179,15 +180,15 @@ class MathPanel(QGroupBox):
         xy = vec[:N_COORD].reshape(-1, 2)
         z = vec[GROUPS["depth"]]
         pm = QPixmap(w, h)
-        pm.fill(QColor("#111827"))
+        pm.fill(QColor(T.VIDEO_BG))
         p = QPainter(pm)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         sc = w * 0.62
         cx, cy = w / 2, h / 2
         pts = [QPointF(cx + x * sc, cy + y * sc) for x, y in xy]
-        p.setPen(QPen(QColor("#60a5fa"), 1.2))
+        p.setPen(QPen(QColor(T.ACCENT_HI), 1.4))
         p.drawPolygon(QPolygonF(pts[:20]))
-        p.setPen(QPen(QColor("#f87171"), 1.2))
+        p.setPen(QPen(QColor(T.LIP), 1.4))
         p.drawPolygon(QPolygonF(pts[20:]))
         zr = (z - z.min()) / (np.ptp(z) + 1e-6)
         p.setPen(Qt.PenStyle.NoPen)

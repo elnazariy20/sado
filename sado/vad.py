@@ -46,6 +46,8 @@ class VisualVAD:
         self.prev_open = None
         self.prev_bs = None
         self.activity = 0.0
+        self.still = False
+        self.still_run = 0
         self.pre.clear()
         self.rpre.clear()
         self.tpre.clear()
@@ -67,7 +69,12 @@ class VisualVAD:
         self.prev_open, self.prev_bs = openness, bs
         raw = abs(openness - self.baseline) + 2.0 * vel + 1.5 * bs_d
         self.activity = 0.6 * self.activity + 0.4 * raw  # silliqlash
-        if not self.active:
+        # Lab qimirlamayapti (ochilish ham, ifoda ham deyarli o'zgarmayapti)
+        self.still = vel < 0.004 and bs_d < 0.01
+        # Tinch holat faqat haqiqatan tinch kadrlarda yangilanadi. Aks holda gap boshlanayotgan
+        # kadrlardagi ochilish tinch holatga "singib", gap oxirida farq doim chegaradan katta
+        # qolardi va ibora tugamay 6 s gacha cho'zilardi.
+        if not self.active and raw < self.on_th:
             self.baseline = 0.97 * self.baseline + 0.03 * openness
         return self.activity
 
@@ -99,6 +106,12 @@ class VisualVAD:
         self.rbuf.append(roi)
         self.tbuf.append(t)
         self.silence = self.silence + 1 if a < self.off_th else 0
+        # Og'iz gapdan keyin boshqa holatda qotib qolsa (tinch holatdan farqli): lab jimlik muddatining
+        # 2 baravari qimirlamasa ham ibora tugaydi. Cho'zilgan unli (~0,5 s) bunga tushmaydi.
+        self.still_run = self.still_run + 1 if self.still else 0
+        if self.still_run >= 2 * self.end_frames and self.silence == 0:
+            self.silence = self.still_run      # _finish qotgan qismni kesib tashlaydi
+            return self._finish()
         if self.silence >= self.end_frames or len(self.buf) >= self.max_frames:
             return self._finish()
         return None
@@ -114,6 +127,7 @@ class VisualVAD:
         self.tpre.clear()
         self.above = 0
         self.silence = 0
+        self.still_run = 0
         self.pre.clear()
         if len(frames) < self.min_frames:
             return VadEvent("discard")

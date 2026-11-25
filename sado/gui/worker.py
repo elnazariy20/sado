@@ -58,13 +58,13 @@ class Worker(QThread):
         sm = self.cfg.get("smoothing", {})
         euro = OneEuro(float(sm.get("min_cutoff", 2.5)), float(sm.get("beta", 0.8))) \
             if sm.get("enabled", True) else None
-        seq = -1
+        cam_seq = -1   # kamera kadr hisoblagichi (ibora matritsasi bilan aralashtirmang)
         t_start = time.monotonic()
         fps_t, fps_n, fps, proc_ms = time.monotonic(), 0, 0.0, 0.0
         last_status = 0.0
         try:
             while self._run:
-                seq, ts, frame = cam.read(seq)
+                cam_seq, ts, frame = cam.read(cam_seq)
                 if frame is None:
                     continue
                 t0 = time.perf_counter()
@@ -78,9 +78,9 @@ class Worker(QThread):
                     if ev.kind == "start":
                         self.vad_start.emit()
                     elif ev.kind == "end":
-                        seq = to_rate(ev.frames, ev.ts, RATE_HZ)      # 15/30 kadr -> 25 Hz
+                        mat = to_rate(ev.frames, ev.ts, RATE_HZ)      # 15/30 kadr -> 25 Hz
                         rois = nearest_rate(ev.rois, ev.ts, RATE_HZ) if ev.rois is not None else None
-                        self.segment.emit(seq, rois, time.monotonic())
+                        self.segment.emit(mat, rois, time.monotonic())
                 proc_ms = 0.8 * proc_ms + 0.2 * (time.perf_counter() - t0) * 1000
 
                 fps_n += 1

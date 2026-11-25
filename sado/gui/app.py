@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, Signal, QObject
-from PySide6.QtGui import QFont, QIcon, QImage, QPixmap, QKeySequence, QShortcut
+from PySide6.QtGui import QIcon, QImage, QPixmap, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog,
     QFormLayout, QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
@@ -22,49 +22,11 @@ from ..profile import LockedError, PinError, Profile, import_profile, list_profi
 from ..recognizer import DTWRecognizer, gate_decision, leave_one_out
 from .. import llm as L
 from .. import voice as V
+from . import theme as T
 from .mathview import MathPanel
 from .worker import RecognizerThread, Worker
 
 ICON = ROOT / "assets" / "sado.ico"
-
-STYLE = """
-QWidget { font-size: 14px; }
-QMainWindow, QDialog { background: #f6f7f9; }
-QPushButton { padding: 8px 14px; border-radius: 8px; border: 1px solid #c9ced6; background: #fff; }
-QPushButton:hover { background: #eef3ff; }
-QPushButton#primary { background: #2563eb; color: white; border: none; font-weight: 600; }
-QPushButton#primary:hover { background: #1d4ed8; }
-QPushButton#danger { background: #dc2626; color: white; border: none; font-weight: 600; }
-QPushButton#cand { font-size: 20px; padding: 14px; text-align: left; }
-QLabel#big { font-size: 40px; font-weight: 700; color: #111827; }
-QLabel#prompt { font-size: 30px; font-weight: 700; color: #1d4ed8; }
-QLabel#dots { font-size: 26px; color: #16a34a; letter-spacing: 2px; }
-QLabel#count { font-size: 18px; font-weight: 600; }
-QStatusBar QLabel { font-size: 13px; padding: 0 8px; }
-QLabel#warn { color: #b45309; font-weight: 600; }
-QLabel#muted { color: #6b7280; }
-QTabWidget::pane { border: 1px solid #d9dde3; border-radius: 8px; background: white; }
-QTabBar::tab { padding: 8px 16px; }
-QGroupBox { font-weight: 600; border: 1px solid #d9dde3; border-radius: 8px; margin-top: 12px; padding-top: 8px; }
-QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }
-"""
-
-
-def apply_light_theme(app: QApplication) -> None:
-    """Windows qorong'i rejimida ham matnlar ko'rinishi uchun yorug' palitra."""
-    from PySide6.QtGui import QColor, QPalette
-    app.setStyle("Fusion")
-    pal = QPalette()
-    R = QPalette.ColorRole
-    for role, col in [(R.Window, "#f6f7f9"), (R.WindowText, "#111827"), (R.Base, "#ffffff"),
-                      (R.AlternateBase, "#f3f4f6"), (R.Text, "#111827"), (R.Button, "#ffffff"),
-                      (R.ButtonText, "#111827"), (R.Highlight, "#2563eb"),
-                      (R.HighlightedText, "#ffffff"), (R.ToolTipBase, "#ffffff"),
-                      (R.ToolTipText, "#111827"), (R.PlaceholderText, "#9ca3af")]:
-        pal.setColor(role, QColor(col))
-    app.setPalette(pal)
-    app.setStyleSheet(STYLE)
-
 
 def key(lang: str, pid: str) -> str:
     return f"{lang}:{pid}"
@@ -77,10 +39,12 @@ class LoginDialog(QDialog):
         self.cfg = cfg
         self.profile: Profile | None = None
         self.setWindowTitle("Sado — mijozni tanlang")
-        self.setMinimumWidth(460)
+        self.setMinimumWidth(520)
         lay = QVBoxLayout(self)
+        lay.setContentsMargins(28, 24, 28, 24)
+        lay.setSpacing(12)
         t = QLabel("Sado")
-        t.setObjectName("big")
+        t.setObjectName("brand")
         lay.addWidget(t)
         sub = QLabel("Lab harakatidan ovoz — internetsiz. Mijozni tanlang yoki yangisini qo'shing.")
         sub.setObjectName("muted")
@@ -233,7 +197,11 @@ class MainWindow(QMainWindow):
         left.setMinimumWidth(380)
         split.addWidget(left)
         self.tabs = QTabWidget()
-        self.tabs.addTab(self._build_live_tab(), "Jonli")
+        lv = QScrollArea()
+        lv.setWidgetResizable(True)
+        lv.setFrameShape(QScrollArea.Shape.NoFrame)
+        lv.setWidget(self._build_live_tab())
+        self.tabs.addTab(lv, "Jonli")
         self.tabs.addTab(self._build_enroll_tab(), "Kalibrovka")
         self.tabs.addTab(self._build_voice_tab(), "Ovoz banki")
         st = QScrollArea()
@@ -288,7 +256,8 @@ class MainWindow(QMainWindow):
         self.video = QLabel("Kamera ishga tushmoqda…")
         self.video.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.video.setMinimumSize(320, 220)
-        self.video.setStyleSheet("background:#111827;color:#9ca3af;border-radius:10px;")
+        self.video.setStyleSheet(f"background:{T.VIDEO_BG};color:{T.MUTED};border-radius:14px;"
+                                 f"border:1px solid {T.BORDER};")
         v.addWidget(self.video, 1)
         row = QHBoxLayout()
         self.fps_lbl = QLabel("FPS —")
@@ -1169,7 +1138,7 @@ class MainWindow(QMainWindow):
         self.enroll_tbl.setUpdatesEnabled(False)
         self.enroll_tbl.setRowCount(len(phs))
         done = full = 0
-        green, amber = QBrush(QColor("#dcfce7")), QBrush(QColor("#fef9c3"))
+        green, amber = QBrush(QColor(T.OK_TINT)), QBrush(QColor(T.WARN_TINT))
         for i, ph in enumerate(phs):
             n = len(self.p.templates.get(key(self.speak_lang, ph.id), []))
             done += min(n, need)
@@ -1226,9 +1195,7 @@ def run_app() -> int:
         enable_offline_guard()
     app = QApplication(sys.argv)
     app.setApplicationName("Sado")
-    apply_light_theme(app)
-    f = QFont("Segoe UI", 10)
-    app.setFont(f)
+    T.apply_dark_theme(app)
     if ICON.exists():
         app.setWindowIcon(QIcon(str(ICON)))
     dlg = LoginDialog(cfg)

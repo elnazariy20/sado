@@ -244,3 +244,84 @@ def test_emergency_never_auto():
     from sado.config import load_phrases
     for lang in ("uz", "ru", "en"):                             # har tilda shoshilinch iboralar belgilangan
         assert sum(p.emergency for p in load_phrases(lang)) >= 5
+
+
+def test_worker_survives_segments(cfg, monkeypatch):
+    """Regressiya: ibora tugagach ham kamera oqimi to'xtamasligi kerak (v0.3 da to'xtab qolardi)."""
+    import threading
+    from types import SimpleNamespace
+    from sado.gui import worker as W
+
+    class FakeCam:
+        def __init__(self, *a, **k):
+            self.n = 0
+        def start(self):
+            pass
+        def stop(self):
+            pass
+        def read(self, last=-1, timeout=1.0):
+            assert isinstance(last, int)          # kadr hisoblagichi son bo'lishi shart
+            self.n += 1
+            threading.Event().wait(0.01)
+            return self.n, 100 + self.n / 15, np.zeros((48, 64, 3), np.uint8)
+
+    class FakeExt:
+        def __init__(self, *a, **k):
+            self.i = 0
+        def process(self, frame, ts):
+            self.i += 1
+            o = 0.3 if (self.i % 120) in range(5, 50) else 0.0   # har 120 kadrda bitta "ibora"
+            return SimpleNamespace(ok=True, vec=np.full(FEAT_DIM, o, np.float32), openness=o,
+                                   bs=None, roi=None, roi_small=None, warnings=[], lip_px=None,
+                                   mouth_box=None)
+        def close(self):
+            pass
+
+    monkeypatch.setattr(W, "Camera", FakeCam)
+    monkeypatch.setattr(W, "LipExtractor", FakeExt)
+    monkeypatch.setattr(W, "verify_model", lambda p: None)
+    monkeypatch.setattr(W.Worker, "_draw", staticmethod(lambda *a, **k: None))
+    segs = []
+    real_to_rate = W.to_rate
+
+    def spy(frames, ts, hz):
+        m = real_to_rate(frames, ts, hz)
+        segs.append(m.shape)
+        return m
+    monkeypatch.setattr(W, "to_rate", spy)
+    w = W.Worker(cfg)
+    w.ui_busy = True                                # ekranga chizish o'chirilgan
+    th = threading.Thread(target=w.run, daemon=True)
+    th.start()
+    threading.Event().wait(4.0)
+    w._run = False
+    th.join(2)
+    assert len(segs) >= 2, segs                     # birinchi iboradan keyin ham ishlashda davom etdi
+    assert all(s[1] == FEAT_DIM for s in segs)
+
+
+def test_vad_ends_every_phrase_no_baseline_drift(cfg):
+    """Regressiya: tinch holat gap boshidagi ochilishni yutib, keyingi iboralar tugamay qolardi."""
+    vad = VisualVAD(cfg["vad"], fps=30)
+    vad.set_fps(90)
+    vec = np.zeros(FEAT_DIM, np.float32)
+    ends = 0
+    for i in range(600):
+        o = 0.3 if (i % 120) in range(5, 50) else 0.0
+        ev = vad.update(vec, o, None, None, i / 90)
+        ends += ev is not None and ev.kind == "end"
+    assert ends == 5
+
+
+def test_vad_ends_when_mouth_stops_in_other_pose(cfg):
+    """Og'iz gapdan keyin boshqa holatda qimirlamay qolsa ham ibora tugaydi."""
+    vad = VisualVAD(cfg["vad"], fps=30)
+    vec = np.zeros(FEAT_DIM, np.float32)
+    end_at = None
+    for i in range(200):
+        o = 0.0 if i < 10 else (0.15 + 0.1 * np.sin(i) if i < 40 else 0.08)   # gap, keyin yarim ochiq
+        ev = vad.update(vec, o, None, None, i / 30)
+        if ev is not None and ev.kind == "end":
+            end_at = i
+            break
+    assert end_at is not None and end_at < 40 + 35   # 6 s (180 kadr) emas, ~1 s ichida
