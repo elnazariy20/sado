@@ -251,7 +251,9 @@ class DTWRecognizer(Recognizer):
         d1 = cands[0].distance
         d2 = cands[1].distance if len(cands) > 1 else d1 * 2
         margin = (d2 - d1) / (d2 + 1e-9)
-        if d1 > self.reject:
+        if not np.isfinite(self.reject):
+            decision = "choose"          # chegara hali kalibrlanmagan: faqat tasdiqlash bilan
+        elif d1 > self.reject:
             decision = "reject"
         elif margin >= float(self.cfg["auto_margin"]):
             decision = "auto"

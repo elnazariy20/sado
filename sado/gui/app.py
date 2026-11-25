@@ -719,7 +719,13 @@ class MainWindow(QMainWindow):
         if not self.slots:
             return
         pm = phrase_map(self.speak_lang)
-        slots = [[(x, pm[x].text) for x in s if x in pm] for s in self.slots]
+        pairs = [([(x, pm[x].text) for x in s if x in pm], q) for s, q in zip(self.slots, self.slot_seqs)]
+        pairs = [(s, q) for s, q in pairs if s]   # bo'lak va uning yozuvi birga filtrlanadi
+        self.slot_seqs = [q for _, q in pairs]
+        slots = [s for s, _ in pairs]
+        if not slots:
+            self.clear_sentence()
+            return
         if len(slots) == 1:   # bitta bo'lak — LLM shart emas
             self._llm_done({"choice": [0], "text": slots[0][0][1], "voice_text": "", "llm": False}, slots)
             return
@@ -750,9 +756,8 @@ class MainWindow(QMainWindow):
                              daemon=True).start()
         else:
             self.player.beep()
-        if self.learn_cb.isChecked():
-            for pid, seq in zip(chosen, self.slot_seqs):
-                self.p.add_template(key(self.speak_lang, pid), seq, src="learn")
+        # LLM tanlovi foydalanuvchi tasdig'i emas — shuning uchun bu yerda namuna qo'shilmaydi
+        # (aks holda xato tanilgan bo'lak bazani "zaharlashi" mumkin). O'rganish faqat choose()/auto da.
         self.p.audit("gap aytildi")
         self.clear_sentence()
 

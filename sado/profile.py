@@ -160,9 +160,13 @@ class Profile:
         self._dblock = threading.Lock()
         self._rowids: dict[str, list[int]] = {}
         out: dict[str, list[np.ndarray]] = {}
-        for rid, k, blob in self._db.execute(
-                "SELECT id, key, feat FROM samples WHERE ver=? ORDER BY id", (FEAT_VERSION,)):
-            a = np.load(io.BytesIO(decrypt(self._key, blob, b"feat")), allow_pickle=False)
+        for rid, k, src, blob in self._db.execute(
+                "SELECT id, key, src, feat FROM samples WHERE ver=? ORDER BY id", (FEAT_VERSION,)):
+            try:   # AAD = qator metadatasi: kalit/versiya/manba o'zgartirilsa shifr ochilmaydi
+                raw = decrypt(self._key, blob, _aad("feat", k, FEAT_VERSION, src))
+            except Exception:  # noqa: BLE001
+                continue       # buzilgan yoki o'zgartirilgan qator e'tiborsiz qoldiriladi
+            a = np.load(io.BytesIO(raw), allow_pickle=False)
             if a.ndim == 2 and a.shape[1] == FEAT_DIM:
                 out.setdefault(k, []).append(a)
                 self._rowids.setdefault(k, []).append(rid)
@@ -181,12 +185,12 @@ class Profile:
         if roi is not None:
             rb = io.BytesIO()
             np.savez_compressed(rb, roi=roi.astype(np.uint8))
-            roi_blob = encrypt(self._key, rb.getvalue(), b"roi")
+            roi_blob = encrypt(self._key, rb.getvalue(), _aad("roi", key, FEAT_VERSION, src))
         with self._dblock:
             cur = self._db.execute(
                 "INSERT INTO samples(key, created, frames, ver, src, feat, roi) VALUES(?,?,?,?,?,?,?)",
                 (key, datetime.now().isoformat(timespec="seconds"), len(seq), FEAT_VERSION, src,
-                 encrypt(self._key, fb.getvalue(), b"feat"), roi_blob))
+                 encrypt(self._key, fb.getvalue(), _aad("feat", key, FEAT_VERSION, src)), roi_blob))
             self._db.commit()
         self.templates.setdefault(key, []).append(seq)
         self._rowids.setdefault(key, []).append(cur.lastrowid)
@@ -274,6 +278,10 @@ def import_profile(src: Path) -> str:
         z.extractall(PROFILES_DIR)
     _audit_raw(PROFILES_DIR / pid, "import qilindi")
     return pid
+
+
+def _aad(kind: str, key: str, ver: int, src: str) -> bytes:
+    return f"{kind}|{key}|{ver}|{src}".encode("utf-8")
 
 
 def _audit_raw(d: Path, action: str) -> None:
