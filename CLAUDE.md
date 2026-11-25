@@ -30,5 +30,10 @@ Foydalanuvchi bilan FAQAT o'zbek tilida gaplash. Reja: `docs/Sado_texnik_reja.pd
 - v0.2: piksel DCT + 3D + geometriya, SQLite baza, 300 ibora, 10 takror, LLM gap rejimi, qotish tuzatildi (GUI max 55 ms).
 - Kamera xona qorong'i bo'lsa 15 kadr/s (avto-ekspozitsiya); qo'lda ekspozitsiya bu drayverda qora tasvir beradi.
 - M0–M7 asosiy kod tayyor, 10 test o'tadi, kamera 28-30 FPS, MediaPipe ~17 ms/kadr, DTW 50x5 ~60 ms.
+- v0.3 (2026-11-25): o'zbekcha oflayn TTS — Silero v5_cis_base `uzb_saida` (`sado/voice.py` SileroTTS,
+  `sado/uzbek.py` lotin->kirill, Yo'q->Йўқ tuzatilgan). Model models/silero/, xeshi models.lock da (pickle — yuklashdan oldin
+  verify_model). torch 2.15.0+cu132 (.venv da). O'lchov: CPU 70 ms/ibora, GPU 95 ms (LLM 3.6 GB VRAM ni egallagan) ->
+  config tts.device: cpu. GPU: LLM (Ollama qwen3.5:4b) 100% GPU; MediaPipe GPU delegate Windows da yo'q (NotImplementedError).
+  300 ta uz ibora 37 s da ovozlanadi. Sinov: scripts/tts_bench.py [auto|cuda|cpu].
 - Keyingi: haqiqiy odamda kalibrovka + aniqlik o'lchash, VAD chegaralarini sozlash (M8),
-  o'zbekcha oflayn TTS (Navoiy/Chatterbox, M6.5), v1 Auto-AVSR ONNX (M9), qurilma (M10).
+  v1 Auto-AVSR ONNX (M9, GPU torch tayyor), qurilma (M10).

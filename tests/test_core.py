@@ -173,3 +173,20 @@ def test_offline_guard():
     enable_offline_guard()
     with pytest.raises(OfflineViolation):
         socket.create_connection(("8.8.8.8", 53), timeout=1)
+
+
+def test_uzbek_to_cyrillic():
+    from sado.uzbek import to_cyrillic
+    assert to_cyrillic("Menga suv bering") == "Менга сув беринг"
+    assert to_cyrillic("Og'riyapti") == "Оғрияпти"
+    assert to_cyrillic("Shifokorni chaqiring") == "Шифокорни чақиринг"
+    assert to_cyrillic("Yo'q") == "Йўқ"
+
+
+def test_tts_routing(cfg, tmp_path):
+    from sado import voice as V
+    V.setup_tts({"tts": {"silero_model": "yoq.pt"}}, tmp_path)
+    assert not V.tts_available("uz")          # model yo'q -> o'zbekcha ovoz o'chiq
+    assert V.tts_available("ru") == V.sapi_available("ru")
+    from sado.config import ROOT
+    V.setup_tts(cfg, ROOT)

@@ -3,7 +3,7 @@
 Manbalar:
   * mikrofondan yozib olish (mijoz yoki yaqinining ovozi, rozilik bilan)
   * tayyor WAV/MP3/OGG faylni import qilish
-  * oflayn Windows TTS (ru/en ovozlar bor) — zaxira variant
+  * oflayn TTS — zaxira variant: o'zbekcha Silero uzb_saida (GPU/CPU), ru/en Windows ovozi
 """
 from __future__ import annotations
 
@@ -101,6 +101,104 @@ def sapi_tts(text: str, lang: str) -> bytes:
                        capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         audio, sr = sf.read(str(out), dtype="float32")
         return to_wav_bytes(normalize(trim_silence(audio, sr)), sr)
+
+
+class SileroTTS:
+    """O'zbekcha oflayn ovoz: Silero v5 CIS base (MIT), ovoz uzb_saida.
+
+    device="auto": videokarta bo'lsa CUDA, xotira yetmasa (LLM egallagan bo'lsa) protsessorga o'tadi.
+    """
+
+    RATE = 24000
+
+    def __init__(self, model_file: Path, speaker: str = "uzb_saida", device: str = "auto"):
+        self.model_file = Path(model_file)
+        self.speaker = speaker
+        self.want = device
+        self.device = None          # haqiqatda ishlatilayotgan qurilma ("cuda"/"cpu")
+        self.model = None
+        self._lock = threading.Lock()
+
+    def problem(self) -> str | None:
+        import importlib.util
+        if importlib.util.find_spec("torch") is None:
+            return "torch o'rnatilmagan"
+        if not self.model_file.is_file():
+            return f"ovoz modeli topilmadi: {self.model_file}"
+        return None
+
+    def _load(self, device: str) -> None:
+        import torch
+        from .security import verify_model
+        verify_model(self.model_file)   # pickle fayl: xesh mos bo'lmasa yuklanmaydi
+        torch.set_num_threads(4)
+        m = torch.package.PackageImporter(str(self.model_file)).load_pickle("tts_models", "model")
+        m.to(torch.device(device))
+        self.model, self.device = m, device
+
+    def _gen(self, text: str) -> np.ndarray:
+        import torch
+        with torch.inference_mode():
+            a = self.model.apply_tts(text=text, speaker=self.speaker, sample_rate=self.RATE)
+        return a.detach().float().cpu().numpy()
+
+    def synth(self, text: str) -> bytes:
+        from .uzbek import to_cyrillic   # Silero faqat kirillni to'g'ri o'qiydi
+        cyr = to_cyrillic(text.strip())
+        if not cyr:
+            raise ValueError("bo'sh matn")
+        if cyr[-1] not in ".!?":
+            cyr += "."
+        with self._lock:
+            if self.model is None:
+                import torch
+                dev = "cuda" if self.want in ("auto", "cuda") and torch.cuda.is_available() else "cpu"
+                try:
+                    self._load(dev)
+                except RuntimeError:     # GPU xotirasi yetmadi
+                    self._load("cpu")
+            try:
+                audio = self._gen(cyr)
+            except RuntimeError as e:
+                if self.device != "cuda" or "out of memory" not in str(e).lower():
+                    raise
+                import torch
+                torch.cuda.empty_cache()
+                self._load("cpu")        # GPU to'lgan — protsessorda davom etamiz
+                audio = self._gen(cyr)
+        return to_wav_bytes(normalize(trim_silence(audio, self.RATE)), self.RATE)
+
+
+_SILERO: SileroTTS | None = None
+
+
+def setup_tts(cfg: dict, root: Path) -> None:
+    """config.yaml dagi tts bo'limidan o'zbekcha ovozni sozlaydi (model faqat birinchi so'zda yuklanadi)."""
+    global _SILERO
+    t = cfg.get("tts") or {}
+    _SILERO = SileroTTS(root / t.get("silero_model", "models/silero/v5_cis_base.pt"),
+                        t.get("speaker", "uzb_saida"), str(t.get("device", "auto")))
+
+
+def tts_available(lang: str) -> bool:
+    if lang == "uz":
+        return _SILERO is not None and _SILERO.problem() is None
+    return sapi_available(lang)
+
+
+def tts_engine(lang: str) -> str:
+    if lang == "uz":
+        return f"Silero ({_SILERO.device or 'yuklanmagan'})" if _SILERO else "yo'q"
+    return "Windows" if sapi_available(lang) else "yo'q"
+
+
+def tts(text: str, lang: str) -> bytes:
+    """Tilga mos oflayn ovoz: uz — Silero, ru/en — Windows."""
+    if lang == "uz":
+        if _SILERO is None:
+            raise RuntimeError("o'zbekcha ovoz sozlanmagan")
+        return _SILERO.synth(text)
+    return sapi_tts(text, lang)
 
 
 class Player:

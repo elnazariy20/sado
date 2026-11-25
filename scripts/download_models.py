@@ -23,6 +23,12 @@ MODELS = {
         "license": "Apache-2.0 (Google MediaPipe)",
         "stage": "v0",
     },
+    "v5_cis_base.pt": {   # o'zbekcha oflayn ovoz (uzb_saida)
+        "url": "https://models.silero.ai/models/tts/ru/v5_cis_base.pt",
+        "license": "MIT (Silero)",
+        "stage": "v0.3",
+        "path": "silero/v5_cis_base.pt",
+    },
 }
 
 
@@ -31,7 +37,8 @@ def main() -> int:
     models_dir.mkdir(exist_ok=True)
     lock = read_lock()
     for name, meta in MODELS.items():
-        dst = models_dir / name
+        dst = models_dir / meta.get("path", name)
+        dst.parent.mkdir(parents=True, exist_ok=True)
         if not dst.exists():
             print(f"Yuklanmoqda: {name} ...")
             tmp = dst.with_suffix(".part")

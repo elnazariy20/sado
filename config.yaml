@@ -49,6 +49,11 @@ security:
   lockout_minutes: 5
   scrypt_n: 32768
 
+tts:                       # ovoz yozilmagan iboralar uchun oflayn ovoz
+  silero_model: models/silero/v5_cis_base.pt   # o'zbekcha (uzb_saida), MIT litsenziya
+  speaker: uzb_saida
+  device: cpu              # cpu tezroq (70 ms vs GPU 95 ms, 2026-11-25 o'lchov) va GPU LLM ga qoladi; cuda / auto ham ishlaydi
+
 languages: [uz, ru, en]
 default_speak_lang: uz
 default_voice_lang: uz

@@ -5,5 +5,12 @@
     "license": "Apache-2.0 (Google MediaPipe)",
     "stage": "v0",
     "size": 3758596
+  },
+  "v5_cis_base.pt": {
+    "sha256": "ba41b18f6a707ad93605a162998865e7c087153d2e010a26dd02229dab0e672a",
+    "url": "https://models.silero.ai/models/tts/ru/v5_cis_base.pt",
+    "license": "MIT (Silero)",
+    "stage": "v0.3",
+    "size": 91680514
   }
 }

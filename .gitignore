@@ -8,3 +8,5 @@ __pycache__/
 *.sadoprofile
 models/*.task
 *.lnk
+scripts/*.wav
+models/silero/

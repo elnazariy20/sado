@@ -187,6 +187,7 @@ class MainWindow(QMainWindow):
         self.cfg = cfg
         self.p = profile
         self.rec = DTWRecognizer(cfg["recognizer"])
+        V.setup_tts(cfg, ROOT)
         self.player = V.Player()
         self.recorder = V.Recorder()
         self.bus = Bus()
@@ -486,7 +487,7 @@ class MainWindow(QMainWindow):
         b_play.clicked.connect(self.voice_play)
         b_del = QPushButton("O'chirish")
         b_del.clicked.connect(self.voice_delete)
-        self.tts_btn = QPushButton("Yetishmaganini Windows ovozi bilan")
+        self.tts_btn = QPushButton("Yetishmaganini oflayn ovoz bilan")
         self.tts_btn.clicked.connect(self.voice_fill_tts)
         for b in (self.rec_btn, b_file, b_play, b_del, self.tts_btn):
             row2.addWidget(b)
@@ -670,7 +671,7 @@ class MainWindow(QMainWindow):
         wav = self.p.load_voice(self.voice_lang, pid)
         if wav:
             self.player.play(wav)
-        elif V.sapi_available(self.voice_lang) and vp:
+        elif V.tts_available(self.voice_lang) and vp:
             self._tts_async(self.voice_lang, pid, vp.text, play=True)
         elif not quiet_missing:
             self.player.beep()
@@ -746,13 +747,13 @@ class MainWindow(QMainWindow):
         self.sub_lbl.setText((f"({LANG_NAMES[self.voice_lang]}: {vt})  " if vt else "")
                              + (f"LLM {res.get('ms', 0):.0f} ms" if res.get("llm") else ""))
         chosen = [s[c][0] for s, c in zip(slots, res["choice"]) if s]
-        # Ovoz: tayyor yozuvlar ketma-ket; yo'q bo'lsa (ru/en) Windows ovozi butun gapni o'qiydi
+        # Ovoz: tayyor yozuvlar ketma-ket; yo'q bo'lsa oflayn TTS (uz Silero, ru/en Windows) butun gapni o'qiydi
         wavs = [self.p.load_voice(self.voice_lang, pid) for pid in chosen]
         if wavs and all(wavs):
             self._play_sequence(wavs)
-        elif V.sapi_available(self.voice_lang):
-            say = vt or text
-            threading.Thread(target=lambda: self.player.play(V.sapi_tts(say, self.voice_lang)),
+        elif V.tts_available(self.voice_lang):
+            say, lang = vt or text, self.voice_lang
+            threading.Thread(target=lambda: self.player.play(V.tts(say, lang)),
                              daemon=True).start()
         else:
             self.player.beep()
@@ -943,18 +944,30 @@ class MainWindow(QMainWindow):
 
     def voice_fill_tts(self) -> None:
         lang = self.vb_lang.currentData()
-        if not V.sapi_available(lang):
-            QMessageBox.information(self, "Ovoz", "Bu til uchun Windows'da oflayn ovoz yo'q. "
-                                    "O'zbekcha iboralarni mikrofondan yozing yoki fayldan qo'shing.")
+        if not V.tts_available(lang):
+            QMessageBox.information(self, "Ovoz", "Bu til uchun oflayn ovoz o'rnatilmagan. "
+                                    "Iboralarni mikrofondan yozing yoki fayldan qo'shing.")
             return
-        for ph in load_phrases(lang):
-            if not self.p.has_voice(lang, ph.id):
-                self._tts_async(lang, ph.id, ph.text, play=False)
+        todo = [ph for ph in load_phrases(lang) if not self.p.has_voice(lang, ph.id)]
+        if not todo:
+            return
+        self._tts_busy = True
+        self.tts_btn.setEnabled(False)
+
+        def job():   # bitta oqimda ketma-ket (model bir vaqtda bitta so'rov oladi)
+            for ph in todo:
+                try:
+                    self.p.save_voice(lang, ph.id, V.tts(ph.text, lang))
+                    self.bus.tts_done.emit(lang, ph.id, True)
+                except Exception:  # noqa: BLE001
+                    self.bus.tts_done.emit(lang, ph.id, False)
+            self.bus.tts_done.emit(lang, "", True)
+        threading.Thread(target=job, daemon=True).start()
 
     def _tts_async(self, lang: str, pid: str, text: str, play: bool) -> None:
         def job():
             try:
-                wav = V.sapi_tts(text, lang)
+                wav = V.tts(text, lang)
                 self.p.save_voice(lang, pid, wav)
                 if play:
                     self.player.play(wav)
@@ -964,6 +977,8 @@ class MainWindow(QMainWindow):
         threading.Thread(target=job, daemon=True).start()
 
     def _tts_done(self, lang: str, pid: str, ok: bool) -> None:
+        if not pid:          # to'ldirish tugadi
+            self._tts_busy = False
         self._refresh_voice()
 
     # ================================================================ natija
@@ -1037,7 +1052,8 @@ class MainWindow(QMainWindow):
             self.vb_tbl.setItem(i, 2, QTableWidgetItem(ph.id))
         if 0 <= sel < len(phs):
             self.vb_tbl.selectRow(sel)
-        self.tts_btn.setEnabled(V.sapi_available(lang))
+        self.tts_btn.setEnabled(V.tts_available(lang) and not getattr(self, "_tts_busy", False))
+        self.tts_btn.setToolTip(f"Ovoz: {V.tts_engine(lang)}")
 
     def closeEvent(self, e) -> None:  # noqa: N802
         if self.recording_pid:
