@@ -24,6 +24,7 @@ from ..vad import VisualVAD
 class Worker(QThread):
     frame = Signal(QImage)
     mouth = Signal(QImage)           # og'iz piksel matritsasi (64x32, kattalashtirilgan)
+    feat = Signal(object)            # shu kadrning 219 o'lchamli vektori (ko'rsatish uchun)
     status = Signal(dict)
     segment = Signal(object, object, float)  # (T,D) xususiyatlar, (T,88,88) roi yoki None, vaqt
     vad_start = Signal()
@@ -89,6 +90,8 @@ class Worker(QThread):
                     rgb = cv2.cvtColor(small, cv2.COLOR_BGR2RGB)
                     hh, ww = rgb.shape[:2]
                     self.frame.emit(QImage(rgb.data, ww, hh, 3 * ww, QImage.Format.Format_RGB888).copy())
+                    if f.ok and f.vec is not None:
+                        self.feat.emit(f.vec.copy())
                     if f.roi_small is not None:
                         m = cv2.resize(f.roi_small, (256, 128), interpolation=cv2.INTER_NEAREST)
                         self.mouth.emit(QImage(m.data, 256, 128, 256,

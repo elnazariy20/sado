@@ -12,8 +12,9 @@ from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog,
     QFormLayout, QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
     QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QPushButton,
-    QSpinBox, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget,
+    QScrollArea, QSpinBox, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget,
 )
+from PySide6.QtGui import QBrush, QColor
 
 from .. import __version__
 from ..config import LANG_NAMES, ROOT, load_config, load_phrases, phrase_map
@@ -21,6 +22,7 @@ from ..profile import LockedError, PinError, Profile, import_profile, list_profi
 from ..recognizer import DTWRecognizer, leave_one_out
 from .. import llm as L
 from .. import voice as V
+from .mathview import MathPanel
 from .worker import RecognizerThread, Worker
 
 ICON = ROOT / "assets" / "sado.ico"
@@ -36,6 +38,9 @@ QPushButton#danger { background: #dc2626; color: white; border: none; font-weigh
 QPushButton#cand { font-size: 20px; padding: 14px; text-align: left; }
 QLabel#big { font-size: 40px; font-weight: 700; color: #111827; }
 QLabel#prompt { font-size: 30px; font-weight: 700; color: #1d4ed8; }
+QLabel#dots { font-size: 26px; color: #16a34a; letter-spacing: 2px; }
+QLabel#count { font-size: 18px; font-weight: 600; }
+QStatusBar QLabel { font-size: 13px; padding: 0 8px; }
 QLabel#warn { color: #b45309; font-weight: 600; }
 QLabel#muted { color: #6b7280; }
 QTabWidget::pane { border: 1px solid #d9dde3; border-radius: 8px; background: white; }
@@ -215,19 +220,35 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(f"Sado {__version__} — {profile.meta['name']}")
         if ICON.exists():
             self.setWindowIcon(QIcon(str(ICON)))
-        self.resize(1400, 820)
+        scr = QApplication.primaryScreen().availableGeometry()
+        self.resize(min(1400, scr.width()), min(820, scr.height()))
+        self.setMinimumSize(900, 560)
 
         split = QSplitter()
-        split.addWidget(self._build_camera_panel())
+        split.setChildrenCollapsible(False)
+        left = QScrollArea()
+        left.setWidgetResizable(True)
+        left.setFrameShape(QScrollArea.Shape.NoFrame)
+        left.setWidget(self._build_camera_panel())
+        left.setMinimumWidth(380)
+        split.addWidget(left)
         self.tabs = QTabWidget()
         self.tabs.addTab(self._build_live_tab(), "Jonli")
         self.tabs.addTab(self._build_enroll_tab(), "Kalibrovka")
         self.tabs.addTab(self._build_voice_tab(), "Ovoz banki")
-        self.tabs.addTab(self._build_stats_tab(), "Natija va sozlamalar")
+        st = QScrollArea()
+        st.setWidgetResizable(True)
+        st.setFrameShape(QScrollArea.Shape.NoFrame)
+        st.setWidget(self._build_stats_tab())
+        self.tabs.addTab(st, "Natija va sozlamalar")
         self.tabs.currentChanged.connect(self._tab_changed)
         split.addWidget(self.tabs)
-        split.setSizes([700, 700])
+        self.tabs.setMinimumWidth(480)
+        split.setStretchFactor(0, 4)
+        split.setStretchFactor(1, 6)
+        split.setSizes([int(self.width() * 0.42), int(self.width() * 0.58)])
         self.setCentralWidget(split)
+        self._build_statusbar()
 
         QShortcut(QKeySequence(Qt.Key.Key_Space), self, activated=self.repeat_last)
         QShortcut(QKeySequence(Qt.Key.Key_Escape), self, activated=self.cancel_current)
@@ -238,6 +259,7 @@ class MainWindow(QMainWindow):
         self.worker = Worker(cfg)
         self.worker.frame.connect(self._on_frame)
         self.worker.mouth.connect(self._on_mouth)
+        self.worker.feat.connect(self.math.push)
         self.worker.status.connect(self._on_status)
         self.worker.segment.connect(self._on_segment)
         self.worker.vad_start.connect(lambda: self.vad_lbl.setText("● gapiryapti…"))
@@ -265,7 +287,7 @@ class MainWindow(QMainWindow):
         v = QVBoxLayout(w)
         self.video = QLabel("Kamera ishga tushmoqda…")
         self.video.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.video.setMinimumSize(480, 360)
+        self.video.setMinimumSize(320, 220)
         self.video.setStyleSheet("background:#111827;color:#9ca3af;border-radius:10px;")
         v.addWidget(self.video, 1)
         row = QHBoxLayout()
@@ -280,19 +302,12 @@ class MainWindow(QMainWindow):
         row.addWidget(QLabel("harakat:"))
         row.addWidget(self.act_bar, 1)
         v.addLayout(row)
-        mrow = QHBoxLayout()
-        self.mouth_lbl = QLabel()
-        self.mouth_lbl.setFixedSize(256, 128)
-        self.mouth_lbl.setStyleSheet("background:#111827;border-radius:6px;")
-        mrow.addWidget(self.mouth_lbl)
-        mtxt = QLabel("Og'iz piksel matritsasi (64×32, tekislangan).\n"
-                      "Har kadr: 40 lab nuqtasi (x,y,z), 12 o'lchov,\n28 ifoda, 59 DCT = 219 son.")
-        mtxt.setObjectName("muted")
-        mrow.addWidget(mtxt, 1)
-        v.addLayout(mrow)
         self.warn_lbl = QLabel("")
         self.warn_lbl.setObjectName("warn")
+        self.warn_lbl.setWordWrap(True)
         v.addWidget(self.warn_lbl)
+        self.math = MathPanel()
+        v.addWidget(self.math)
         return w
 
     # ---------------- Jonli
@@ -408,12 +423,24 @@ class MainWindow(QMainWindow):
         self.prompt_lbl.setWordWrap(True)
         self.prompt_lbl.setMinimumHeight(90)
         v.addWidget(self.prompt_lbl)
+        prow = QHBoxLayout()
+        self.enroll_dots = QLabel("")
+        self.enroll_dots.setObjectName("dots")
         self.enroll_prog = QLabel("")
-        v.addWidget(self.enroll_prog)
+        self.enroll_prog.setObjectName("count")
+        prow.addWidget(self.enroll_dots)
+        prow.addWidget(self.enroll_prog)
+        prow.addStretch()
+        v.addLayout(prow)
 
         self.stage_prog = QProgressBar()
-        self.stage_prog.setFormat("%v / %m takror  (%p%)")
+        self.stage_prog.setFormat("Bosqich: %v / %m takror  (%p%)")
+        self.stage_prog.setMinimumHeight(26)
         v.addWidget(self.stage_prog)
+        self.phr_prog = QProgressBar()
+        self.phr_prog.setFormat("Tugallangan iboralar: %v / %m")
+        self.phr_prog.setMinimumHeight(22)
+        v.addWidget(self.phr_prog)
 
         row0 = QHBoxLayout()
         row0.addWidget(QLabel("Bosqich:"))
@@ -433,7 +460,7 @@ class MainWindow(QMainWindow):
         row0.addStretch()
         v.addLayout(row0)
 
-        row = QHBoxLayout()
+        row = QGridLayout()
         b_all = QPushButton("Bosqichni boshlash / davom ettirish")
         b_all.setObjectName("primary")
         b_all.clicked.connect(self.enroll_missing)
@@ -447,13 +474,15 @@ class MainWindow(QMainWindow):
         b_stop.clicked.connect(self.enroll_stop)
         b_del = QPushButton("Namunalarni o'chirish")
         b_del.clicked.connect(self.enroll_delete)
-        for b in (b_all, b_sel, b_undo, b_skip, b_stop, b_del):
-            row.addWidget(b)
+        for i, b in enumerate((b_all, b_sel, b_undo, b_skip, b_stop, b_del)):
+            row.addWidget(b, i // 3, i % 3)
         v.addLayout(row)
 
         self.enroll_tbl = QTableWidget(0, 3)
-        self.enroll_tbl.setHorizontalHeaderLabels(["Ibora", "Namuna", "id"])
+        self.enroll_tbl.setHorizontalHeaderLabels(["Ibora", "Yozildi", "id"])
         self.enroll_tbl.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self.enroll_tbl.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        self.enroll_tbl.setColumnHidden(2, True)
         self.enroll_tbl.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.enroll_tbl.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         v.addWidget(self.enroll_tbl, 1)
@@ -477,7 +506,7 @@ class MainWindow(QMainWindow):
         row.addWidget(self.vb_lang)
         row.addStretch()
         v.addLayout(row)
-        row2 = QHBoxLayout()
+        row2 = QGridLayout()
         self.rec_btn = QPushButton("● Yozish")
         self.rec_btn.setObjectName("primary")
         self.rec_btn.clicked.connect(self.toggle_record)
@@ -489,12 +518,15 @@ class MainWindow(QMainWindow):
         b_del.clicked.connect(self.voice_delete)
         self.tts_btn = QPushButton("Yetishmaganini oflayn ovoz bilan")
         self.tts_btn.clicked.connect(self.voice_fill_tts)
-        for b in (self.rec_btn, b_file, b_play, b_del, self.tts_btn):
-            row2.addWidget(b)
+        for i, b in enumerate((self.rec_btn, b_file, b_play, b_del)):
+            row2.addWidget(b, 0, i)
+        row2.addWidget(self.tts_btn, 1, 0, 1, 4)
         v.addLayout(row2)
         self.vb_tbl = QTableWidget(0, 3)
         self.vb_tbl.setHorizontalHeaderLabels(["Ibora", "Ovoz", "id"])
         self.vb_tbl.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self.vb_tbl.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        self.vb_tbl.setColumnHidden(2, True)
         self.vb_tbl.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.vb_tbl.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         v.addWidget(self.vb_tbl, 1)
@@ -546,10 +578,12 @@ class MainWindow(QMainWindow):
             "1. MediaPipe Face Landmarker (Google, float16, 3,7 MB) — 478 yuz nuqtasi + 52 ifoda",
             "2. O'z matematik modelimiz: 219 o'lchamli xususiyat + piksel DCT + DTW (neyron tarmoqsiz)",
             f"3. LLM: {self.cfg['llm']['model']} (Ollama, lokal) — bo'laklardan to'g'ri gap tuzadi",
-            "4. Ovoz: mijozning o'z yozuvlari; ru/en uchun Windows oflayn TTS",
+            "4. Ovoz: mijozning o'z yozuvlari; yo'q bo'lsa oflayn TTS (uz: Silero, ru/en: Windows)",
             "Keyingi (v1): Auto-AVSR lab o'qish enkoderi — bazadagi og'iz tasvirlarida moslashtiriladi",
         ])
-        g5l.addWidget(QLabel(models_txt))
+        ml = QLabel(models_txt)
+        ml.setWordWrap(True)
+        g5l.addWidget(ml)
         v.addWidget(g5)
 
         g3 = QGroupBox("Profil")
@@ -576,7 +610,7 @@ class MainWindow(QMainWindow):
         self.worker.ui_busy = False
 
     def _on_mouth(self, img: QImage) -> None:
-        self.mouth_lbl.setPixmap(QPixmap.fromImage(img))
+        self.math.set_mouth(img)
 
     def _on_status(self, s: dict) -> None:
         self.fps_lbl.setText(f"FPS {s['fps']:.0f} · {s['proc_ms']:.0f} ms")
@@ -607,6 +641,7 @@ class MainWindow(QMainWindow):
 
     def _on_segment(self, seq, rois, t_end: float) -> None:
         self.vad_lbl.setText("○ jim")
+        self.math.show_segment(seq)
         if self.mode == self.MODE_ENROLL:
             self._enroll_add(seq, rois)
         elif self.mode == self.MODE_LIVE:
@@ -821,6 +856,7 @@ class MainWindow(QMainWindow):
             self.mode = self.MODE_IDLE
             self.prompt_lbl.setText("Kalibrovka tugadi ✓  Endi “Jonli” bo'limiga o'ting.")
             self.enroll_prog.setText("")
+            self.enroll_dots.setText("")
             self.p.audit("kalibrovka tugadi")
             return
         pid = self.enroll_queue[0]
@@ -835,8 +871,11 @@ class MainWindow(QMainWindow):
         pid = self.enroll_queue[0]
         ph = phrase_map(self.speak_lang)[pid]
         self.prompt_lbl.setText(f"Ovozsiz ayting:  «{ph.text}»")
-        self.enroll_prog.setText(f"{self.enroll_done + 1} / {self.enroll_target}   ·   "
+        d, t = self.enroll_done, self.enroll_target
+        self.enroll_dots.setText("●" * min(d, t) + "○" * max(0, t - d))
+        self.enroll_prog.setText(f"{d + 1}-takror ({d} / {t} yozildi)   ·   "
                                  f"navbatda yana {len(self.enroll_queue) - 1} ta ibora")
+        self._select_enroll_row(pid)
 
     def _enroll_add(self, seq, rois=None) -> None:
         if not self.enroll_queue:
@@ -871,6 +910,7 @@ class MainWindow(QMainWindow):
         self.mode = self.MODE_IDLE
         self.prompt_lbl.setText("To'xtatildi")
         self.enroll_prog.setText("")
+        self.enroll_dots.setText("")
 
     def enroll_delete(self) -> None:
         rows = sorted({i.row() for i in self.enroll_tbl.selectedIndexes()})
@@ -1009,6 +1049,46 @@ class MainWindow(QMainWindow):
             QMessageBox.information(self, "Eksport", "Saqlandi. Fayl ichidagi ma'lumot shifrlangan, "
                                     "ochish uchun shu PIN kerak.")
 
+    # ================================================================ holat paneli (pastda, doim ko'rinadi)
+    def _build_statusbar(self) -> None:
+        sb = self.statusBar()
+        self.sb_s1 = QLabel()
+        self.sb_s2 = QLabel()
+        self.sb_db = QLabel()
+        self.sb_voice = QLabel()
+        for w in (self.sb_s1, self.sb_s2, self.sb_db, self.sb_voice):
+            sb.addPermanentWidget(w)
+        self.sb_s1.setStyleSheet("font-weight:600;")
+        self._update_statusbar()
+
+    def _stage_count(self, stage: int) -> tuple[int, int, int, int]:
+        allp = load_phrases(self.speak_lang)
+        if stage == 1:
+            allp = allp[: int(self.cfg.get("enroll", {}).get("stage1_count", 30))]
+        need = self.rep_spin.value()
+        ns = [len(self.p.templates.get(key(self.speak_lang, ph.id), [])) for ph in allp]
+        return sum(min(n, need) for n in ns), len(allp) * need, sum(n >= need for n in ns), len(allp)
+
+    def _update_statusbar(self) -> None:
+        if not hasattr(self, "sb_s1"):
+            return
+        for lbl, st in ((self.sb_s1, 1), (self.sb_s2, 2)):
+            d, t, f, n = self._stage_count(st)
+            lbl.setText(f"{st}-bosqich: {d}/{t} takror ({100 * d / max(1, t):.0f}%) · {f}/{n} ibora tayyor")
+        total = sum(len(v) for k, v in self.p.templates.items() if k.startswith(self.speak_lang + ":"))
+        self.sb_db.setText(f"Jami namunalar: {total}")
+        vl = self.voice_lang
+        nv = sum(self.p.has_voice(vl, ph.id) for ph in load_phrases(vl))
+        self.sb_voice.setText(f"Ovozlar: {nv}/{len(load_phrases(vl))}")
+
+    def _select_enroll_row(self, pid: str) -> None:
+        for r in range(self.enroll_tbl.rowCount()):
+            it = self.enroll_tbl.item(r, 2)
+            if it and it.text() == pid:
+                self.enroll_tbl.selectRow(r)
+                self.enroll_tbl.scrollToItem(self.enroll_tbl.item(r, 0))
+                return
+
     # ================================================================ yangilash
     def _refresh_all(self) -> None:
         self._refresh_db()
@@ -1025,12 +1105,19 @@ class MainWindow(QMainWindow):
         sel = self.enroll_tbl.currentRow()
         self.enroll_tbl.setUpdatesEnabled(False)
         self.enroll_tbl.setRowCount(len(phs))
-        done = 0
+        done = full = 0
+        green, amber = QBrush(QColor("#dcfce7")), QBrush(QColor("#fef9c3"))
         for i, ph in enumerate(phs):
             n = len(self.p.templates.get(key(self.speak_lang, ph.id), []))
             done += min(n, need)
-            self.enroll_tbl.setItem(i, 0, QTableWidgetItem(("⚠ " if ph.emergency else "") + ph.text))
-            it = QTableWidgetItem(f"{n} / {need}" + (" ✓" if n >= need else ""))
+            full += n >= need
+            a = QTableWidgetItem(("⚠ " if ph.emergency else "") + ph.text)
+            it = QTableWidgetItem(f"  {n} / {need}" + ("  ✓" if n >= need else ""))
+            it.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+            if n > 0:
+                for x in (a, it):
+                    x.setBackground(green if n >= need else amber)
+            self.enroll_tbl.setItem(i, 0, a)
             self.enroll_tbl.setItem(i, 1, it)
             self.enroll_tbl.setItem(i, 2, QTableWidgetItem(ph.id))
         self.enroll_tbl.setUpdatesEnabled(True)
@@ -1038,6 +1125,9 @@ class MainWindow(QMainWindow):
             self.enroll_tbl.selectRow(sel)
         self.stage_prog.setRange(0, max(1, len(phs) * need))
         self.stage_prog.setValue(done)
+        self.phr_prog.setRange(0, max(1, len(phs)))
+        self.phr_prog.setValue(full)
+        self._update_statusbar()
 
     def _refresh_voice(self) -> None:
         lang = self.vb_lang.currentData()
@@ -1054,6 +1144,7 @@ class MainWindow(QMainWindow):
             self.vb_tbl.selectRow(sel)
         self.tts_btn.setEnabled(V.tts_available(lang) and not getattr(self, "_tts_busy", False))
         self.tts_btn.setToolTip(f"Ovoz: {V.tts_engine(lang)}")
+        self._update_statusbar()
 
     def closeEvent(self, e) -> None:  # noqa: N802
         if self.recording_pid:
@@ -1081,6 +1172,6 @@ def run_app() -> int:
     if dlg.exec() != QDialog.DialogCode.Accepted or dlg.profile is None:
         return 0
     win = MainWindow(cfg, dlg.profile)
-    win.show()
+    win.showMaximized()   # ekranga to'liq sig'adi, hech narsa kesilmaydi
     QTimer.singleShot(0, win.raise_)
     return app.exec()
