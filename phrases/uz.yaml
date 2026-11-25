@@ -1,32 +1,302 @@
-# Iboralar (uz). id barcha tillarda bir xil bo'lishi shart.
+# Iboralar (uz), 300 ta. id barcha tillarda bir xil. tier 1 = 1-bosqich.
 phrases:
-  - {id: salom, text: "Salom", emergency: false}
-  - {id: rahmat, text: "Rahmat", emergency: false}
-  - {id: ha, text: "Ha", emergency: false}
-  - {id: yoq, text: "Yo'q", emergency: false}
-  - {id: suv, text: "Menga suv bering", emergency: false}
-  - {id: ogriyapti, text: "Og'riyapti", emergency: true}
-  - {id: shifokor, text: "Shifokorni chaqiring", emergency: true}
-  - {id: nafas, text: "Nafas ololmayapman", emergency: true}
-  - {id: yordam, text: "Yordam bering", emergency: true}
-  - {id: hamshira, text: "Hamshirani chaqiring", emergency: true}
-  - {id: hojatxona, text: "Hojatxonaga bormoqchiman", emergency: false}
-  - {id: ochman, text: "Qornim och", emergency: false}
-  - {id: sovuq, text: "Sovuq qotyapman", emergency: false}
-  - {id: issiq, text: "Juda issiq", emergency: false}
-  - {id: charchadim, text: "Charchadim", emergency: false}
-  - {id: uxlash, text: "Uxlamoqchiman", emergency: false}
-  - {id: dori, text: "Dorimni bering", emergency: false}
-  - {id: yaxshi, text: "Men yaxshiman", emergency: false}
-  - {id: yomon, text: "O'zimni yomon his qilyapman", emergency: true}
-  - {id: oila, text: "Oilamni chaqiring", emergency: false}
-  - {id: telefon, text: "Telefonimni bering", emergency: false}
-  - {id: chiroq, text: "Chiroqni o'chiring", emergency: false}
-  - {id: deraza, text: "Derazani oching", emergency: false}
-  - {id: yostiq, text: "Yostiqni to'g'rilang", emergency: false}
-  - {id: agdaring, text: "Meni ag'daring", emergency: false}
-  - {id: takrorlang, text: "Qaytaring", emergency: false}
-  - {id: tushunmadim, text: "Tushunmadim", emergency: false}
-  - {id: kuting, text: "Bir daqiqa kuting", emergency: false}
-  - {id: soat, text: "Soat necha bo'ldi", emergency: false}
-  - {id: xayr, text: "Xayr", emergency: false}
+  - {id: salom, text: "Salom", emergency: false, tier: 1}
+  - {id: rahmat, text: "Rahmat", emergency: false, tier: 1}
+  - {id: ha, text: "Ha", emergency: false, tier: 1}
+  - {id: yoq, text: "Yo'q", emergency: false, tier: 1}
+  - {id: suv, text: "Menga suv bering", emergency: false, tier: 1}
+  - {id: ogriyapti, text: "Og'riyapti", emergency: true, tier: 1}
+  - {id: shifokor, text: "Shifokorni chaqiring", emergency: true, tier: 1}
+  - {id: nafas, text: "Nafas ololmayapman", emergency: true, tier: 1}
+  - {id: yordam, text: "Yordam bering", emergency: true, tier: 1}
+  - {id: hamshira, text: "Hamshirani chaqiring", emergency: true, tier: 1}
+  - {id: hojatxona, text: "Hojatxonaga bormoqchiman", emergency: false, tier: 1}
+  - {id: ochman, text: "Qornim och", emergency: false, tier: 1}
+  - {id: sovuq, text: "Sovuq qotyapman", emergency: false, tier: 1}
+  - {id: issiq, text: "Juda issiq", emergency: false, tier: 1}
+  - {id: charchadim, text: "Charchadim", emergency: false, tier: 1}
+  - {id: uxlash, text: "Uxlamoqchiman", emergency: false, tier: 1}
+  - {id: dori, text: "Dorimni bering", emergency: false, tier: 1}
+  - {id: yaxshi, text: "Men yaxshiman", emergency: false, tier: 1}
+  - {id: yomon, text: "O'zimni yomon his qilyapman", emergency: true, tier: 1}
+  - {id: oila, text: "Oilamni chaqiring", emergency: false, tier: 1}
+  - {id: telefon, text: "Telefonimni bering", emergency: false, tier: 1}
+  - {id: chiroq, text: "Chiroqni o'chiring", emergency: false, tier: 1}
+  - {id: deraza, text: "Derazani oching", emergency: false, tier: 1}
+  - {id: yostiq, text: "Yostiqni to'g'rilang", emergency: false, tier: 1}
+  - {id: agdaring, text: "Meni ag'daring", emergency: false, tier: 1}
+  - {id: takrorlang, text: "Qaytaring", emergency: false, tier: 1}
+  - {id: tushunmadim, text: "Tushunmadim", emergency: false, tier: 1}
+  - {id: kuting, text: "Bir daqiqa kuting", emergency: false, tier: 1}
+  - {id: soat, text: "Soat necha bo'ldi", emergency: false, tier: 1}
+  - {id: xayr, text: "Xayr", emergency: false, tier: 1}
+  - {id: bosh_ogriq, text: "Boshim og'riyapti", emergency: false, tier: 2}
+  - {id: qorin_ogriq, text: "Qornim og'riyapti", emergency: false, tier: 2}
+  - {id: tomoq_ogriq, text: "Tomog'im og'riyapti", emergency: false, tier: 2}
+  - {id: kokrak_ogriq, text: "Ko'kragim og'riyapti", emergency: true, tier: 2}
+  - {id: bel_ogriq, text: "Belim og'riyapti", emergency: false, tier: 2}
+  - {id: oyoq_ogriq, text: "Oyog'im og'riyapti", emergency: false, tier: 2}
+  - {id: qol_ogriq, text: "Qo'lim og'riyapti", emergency: false, tier: 2}
+  - {id: tish_ogriq, text: "Tishim og'riyapti", emergency: false, tier: 2}
+  - {id: quloq_ogriq, text: "Qulog'im og'riyapti", emergency: false, tier: 2}
+  - {id: kuchli_ogriq, text: "Og'riq juda kuchli", emergency: true, tier: 2}
+  - {id: ogriq_kamaydi, text: "Og'riq kamaydi", emergency: false, tier: 2}
+  - {id: ogriq_kuchaydi, text: "Og'riq kuchaydi", emergency: true, tier: 2}
+  - {id: kongil_aynish, text: "Ko'nglim aynayapti", emergency: false, tier: 2}
+  - {id: qusmoqchiman, text: "Qusmoqchiman", emergency: true, tier: 2}
+  - {id: bosh_aylanish, text: "Boshim aylanyapti", emergency: false, tier: 2}
+  - {id: isitma, text: "Isitmam bor", emergency: false, tier: 2}
+  - {id: titrayapman, text: "Titrayapman", emergency: false, tier: 2}
+  - {id: terlayapman, text: "Terlayapman", emergency: false, tier: 2}
+  - {id: qichishyapti, text: "Qichishyapti", emergency: false, tier: 2}
+  - {id: achishyapti, text: "Achishyapti", emergency: false, tier: 2}
+  - {id: yurak, text: "Yuragim tez uryapti", emergency: true, tier: 2}
+  - {id: bosim, text: "Bosimimni o'lchang", emergency: false, tier: 2}
+  - {id: harorat, text: "Haroratimni o'lchang", emergency: false, tier: 2}
+  - {id: ogriq_dori, text: "Og'riq qoldiruvchi bering", emergency: false, tier: 2}
+  - {id: ukol, text: "Ukol qilmang", emergency: false, tier: 2}
+  - {id: ukol_qachon, text: "Ukol qachon qilinadi", emergency: false, tier: 2}
+  - {id: tomchi, text: "Tomchini tekshiring", emergency: false, tier: 2}
+  - {id: trubka, text: "Trubka bezovta qilyapti", emergency: false, tier: 2}
+  - {id: balgam, text: "Balg'am bor", emergency: false, tier: 2}
+  - {id: tozalang, text: "Balg'amni tortib oling", emergency: false, tier: 2}
+  - {id: kislorod, text: "Kislorod kerak", emergency: true, tier: 2}
+  - {id: yotal, text: "Yo'talim bor", emergency: false, tier: 2}
+  - {id: bogilyapman, text: "Bo'g'ilyapman", emergency: true, tier: 2}
+  - {id: qon, text: "Qon ketyapti", emergency: true, tier: 2}
+  - {id: bogich, text: "Bog'ichni almashtiring", emergency: false, tier: 2}
+  - {id: yara, text: "Yaram og'riyapti", emergency: false, tier: 2}
+  - {id: uyqu_dori, text: "Uyqu dorisi bering", emergency: false, tier: 2}
+  - {id: dori_ichdim, text: "Dorimni ichdim", emergency: false, tier: 2}
+  - {id: dori_ichmadim, text: "Dorimni ichmadim", emergency: false, tier: 2}
+  - {id: allergiya, text: "Menda allergiya bor", emergency: false, tier: 2}
+  - {id: nafas_qiyin, text: "Nafas olish qiyin", emergency: true, tier: 2}
+  - {id: holsizman, text: "Holsizman", emergency: false, tier: 2}
+  - {id: uyqusizlik, text: "Uxlay olmadim", emergency: false, tier: 2}
+  - {id: tush, text: "Yomon tush ko'rdim", emergency: false, tier: 2}
+  - {id: analiz, text: "Analiz natijasi qanday", emergency: false, tier: 2}
+  - {id: operatsiya, text: "Operatsiya qachon", emergency: false, tier: 2}
+  - {id: uyga_qachon, text: "Uyga qachon chiqaman", emergency: false, tier: 2}
+  - {id: shifokor_gapi, text: "Shifokor bilan gaplashmoqchiman", emergency: false, tier: 2}
+  - {id: tushuntiring, text: "Tushuntirib bering", emergency: false, tier: 2}
+  - {id: sekin_gapiring, text: "Sekinroq gapiring", emergency: false, tier: 2}
+  - {id: baland_gapiring, text: "Balandroq gapiring", emergency: false, tier: 2}
+  - {id: yozib_bering, text: "Yozib bering", emergency: false, tier: 2}
+  - {id: ogriq_yoq, text: "Og'riq yo'q", emergency: false, tier: 2}
+  - {id: yaxshilandim, text: "Yaxshilandim", emergency: false, tier: 2}
+  - {id: yomonlashdim, text: "Yomonlashdim", emergency: true, tier: 2}
+  - {id: hushimdan, text: "Hushimdan ketyapman", emergency: true, tier: 2}
+  - {id: tez_yordam, text: "Tez yordam chaqiring", emergency: true, tier: 2}
+  - {id: qorqyapman, text: "Qo'rqyapman", emergency: false, tier: 2}
+  - {id: xavotir, text: "Xavotirdaman", emergency: false, tier: 2}
+  - {id: tinchlaning, text: "Xavotir olmang", emergency: false, tier: 2}
+  - {id: suv_iliq, text: "Iliq suv bering", emergency: false, tier: 2}
+  - {id: suv_sovuq, text: "Sovuq suv bering", emergency: false, tier: 2}
+  - {id: choy, text: "Choy ichmoqchiman", emergency: false, tier: 2}
+  - {id: qahva, text: "Qahva ichmoqchiman", emergency: false, tier: 2}
+  - {id: sut, text: "Sut bering", emergency: false, tier: 2}
+  - {id: sharbat, text: "Sharbat bering", emergency: false, tier: 2}
+  - {id: ovqat, text: "Ovqat yemoqchiman", emergency: false, tier: 2}
+  - {id: yemayman, text: "Ovqat yemayman", emergency: false, tier: 2}
+  - {id: toydim, text: "To'ydim", emergency: false, tier: 2}
+  - {id: shorva, text: "Sho'rva bering", emergency: false, tier: 2}
+  - {id: non, text: "Non bering", emergency: false, tier: 2}
+  - {id: meva, text: "Meva bering", emergency: false, tier: 2}
+  - {id: olma, text: "Olma bering", emergency: false, tier: 2}
+  - {id: shirinlik, text: "Shirinlik bering", emergency: false, tier: 2}
+  - {id: tuz, text: "Tuz kam", emergency: false, tier: 2}
+  - {id: achchiq, text: "Juda achchiq", emergency: false, tier: 2}
+  - {id: issiq_ovqat, text: "Ovqat juda issiq", emergency: false, tier: 2}
+  - {id: sovuq_ovqat, text: "Ovqat sovib qoldi", emergency: false, tier: 2}
+  - {id: qoshiq, text: "Qoshiq bering", emergency: false, tier: 2}
+  - {id: stakan, text: "Stakan bering", emergency: false, tier: 2}
+  - {id: naycha, text: "Naycha bering", emergency: false, tier: 2}
+  - {id: yuvinish, text: "Yuvinmoqchiman", emergency: false, tier: 2}
+  - {id: yuz_yuvish, text: "Yuzimni yuving", emergency: false, tier: 2}
+  - {id: tish_yuvish, text: "Tishimni yuvmoqchiman", emergency: false, tier: 2}
+  - {id: soch, text: "Sochimni tarang", emergency: false, tier: 2}
+  - {id: kiyim, text: "Kiyimimni almashtiring", emergency: false, tier: 2}
+  - {id: choyshab, text: "Choyshabni almashtiring", emergency: false, tier: 2}
+  - {id: adyol, text: "Adyol bering", emergency: false, tier: 2}
+  - {id: adyol_ol, text: "Adyolni oling", emergency: false, tier: 2}
+  - {id: otirish, text: "O'tirmoqchiman", emergency: false, tier: 2}
+  - {id: yotish, text: "Yotmoqchiman", emergency: false, tier: 2}
+  - {id: turish, text: "Turmoqchiman", emergency: false, tier: 2}
+  - {id: yurish, text: "Yurmoqchiman", emergency: false, tier: 2}
+  - {id: boshni_kotar, text: "Boshimni ko'taring", emergency: false, tier: 2}
+  - {id: boshni_pastlat, text: "Boshimni pastlating", emergency: false, tier: 2}
+  - {id: kozoynak, text: "Ko'zoynagimni bering", emergency: false, tier: 2}
+  - {id: eshitish, text: "Eshitish apparatimni bering", emergency: false, tier: 2}
+  - {id: tish_protez, text: "Tish protezimni bering", emergency: false, tier: 2}
+  - {id: salfetka, text: "Salfetka bering", emergency: false, tier: 2}
+  - {id: sochiq, text: "Sochiq bering", emergency: false, tier: 2}
+  - {id: xursandman, text: "Xursandman", emergency: false, tier: 2}
+  - {id: xafaman, text: "Xafaman", emergency: false, tier: 2}
+  - {id: zerikdim, text: "Zerikdim", emergency: false, tier: 2}
+  - {id: asabiy, text: "Asabiylashyapman", emergency: false, tier: 2}
+  - {id: jahlim, text: "Jahlim chiqdi", emergency: false, tier: 2}
+  - {id: yolgiz, text: "Yolg'iz qoldim", emergency: false, tier: 2}
+  - {id: sogindim, text: "Sog'indim", emergency: false, tier: 2}
+  - {id: yaxshi_koraman, text: "Sizni yaxshi ko'raman", emergency: false, tier: 2}
+  - {id: kechirasiz, text: "Kechirasiz", emergency: false, tier: 2}
+  - {id: uzr, text: "Uzr so'rayman", emergency: false, tier: 2}
+  - {id: minnatdor, text: "Sizdan minnatdorman", emergency: false, tier: 2}
+  - {id: katta_rahmat, text: "Katta rahmat", emergency: false, tier: 2}
+  - {id: marhamat, text: "Marhamat", emergency: false, tier: 2}
+  - {id: iltimos, text: "Iltimos", emergency: false, tier: 2}
+  - {id: yaxshi_dam, text: "Yaxshi dam oling", emergency: false, tier: 2}
+  - {id: xayrli_tong, text: "Xayrli tong", emergency: false, tier: 2}
+  - {id: xayrli_kun, text: "Xayrli kun", emergency: false, tier: 2}
+  - {id: xayrli_kech, text: "Xayrli kech", emergency: false, tier: 2}
+  - {id: xayrli_tun, text: "Xayrli tun", emergency: false, tier: 2}
+  - {id: qalaysiz, text: "Qalaysiz", emergency: false, tier: 2}
+  - {id: yaxshimisiz, text: "Yaxshimisiz", emergency: false, tier: 2}
+  - {id: tabriklayman, text: "Tabriklayman", emergency: false, tier: 2}
+  - {id: omad, text: "Omad tilayman", emergency: false, tier: 2}
+  - {id: tinch_qoying, text: "Meni tinch qo'ying", emergency: false, tier: 2}
+  - {id: yonimda, text: "Yonimda qoling", emergency: false, tier: 2}
+  - {id: ona, text: "Onamni chaqiring", emergency: false, tier: 2}
+  - {id: ota, text: "Otamni chaqiring", emergency: false, tier: 2}
+  - {id: turmush, text: "Turmush o'rtog'imni chaqiring", emergency: false, tier: 2}
+  - {id: farzand, text: "Farzandimni chaqiring", emergency: false, tier: 2}
+  - {id: ogil, text: "O'g'limni chaqiring", emergency: false, tier: 2}
+  - {id: qiz, text: "Qizimni chaqiring", emergency: false, tier: 2}
+  - {id: aka, text: "Akamni chaqiring", emergency: false, tier: 2}
+  - {id: opa, text: "Opamni chaqiring", emergency: false, tier: 2}
+  - {id: dost, text: "Do'stimni chaqiring", emergency: false, tier: 2}
+  - {id: mehmon, text: "Mehmon keldimi", emergency: false, tier: 2}
+  - {id: kim_keldi, text: "Kim keldi", emergency: false, tier: 2}
+  - {id: kirsin, text: "Kirsin", emergency: false, tier: 2}
+  - {id: kirmasin, text: "Hozir kirmasin", emergency: false, tier: 2}
+  - {id: qongiroq, text: "Qo'ng'iroq qiling", emergency: false, tier: 2}
+  - {id: uyga_qongiroq, text: "Uyga qo'ng'iroq qiling", emergency: false, tier: 2}
+  - {id: xabar, text: "Xabar yuboring", emergency: false, tier: 2}
+  - {id: bolalar, text: "Bolalar qanday", emergency: false, tier: 2}
+  - {id: uydagilar, text: "Uydagilar yaxshimi", emergency: false, tier: 2}
+  - {id: salom_ayting, text: "Ularga salom ayting", emergency: false, tier: 2}
+  - {id: kutaman_sizni, text: "Sizni kutaman", emergency: false, tier: 2}
+  - {id: ha_albatta, text: "Ha, albatta", emergency: false, tier: 2}
+  - {id: kerakmas_yoq, text: "Yo'q, kerak emas", emergency: false, tier: 2}
+  - {id: bilmayman, text: "Bilmayman", emergency: false, tier: 2}
+  - {id: bilaman, text: "Bilaman", emergency: false, tier: 2}
+  - {id: tushundim, text: "Tushundim", emergency: false, tier: 2}
+  - {id: roziman, text: "Roziman", emergency: false, tier: 2}
+  - {id: rozi_emas, text: "Rozi emasman", emergency: false, tier: 2}
+  - {id: balki, text: "Balki", emergency: false, tier: 2}
+  - {id: togri, text: "To'g'ri", emergency: false, tier: 2}
+  - {id: notogri, text: "Noto'g'ri", emergency: false, tier: 2}
+  - {id: kerak, text: "Kerak", emergency: false, tier: 2}
+  - {id: kerak_emas, text: "Kerak emas", emergency: false, tier: 2}
+  - {id: yana, text: "Yana bering", emergency: false, tier: 2}
+  - {id: yetarli, text: "Yetarli", emergency: false, tier: 2}
+  - {id: toxtang, text: "To'xtang", emergency: false, tier: 2}
+  - {id: davom, text: "Davom eting", emergency: false, tier: 2}
+  - {id: keyinroq, text: "Keyinroq", emergency: false, tier: 2}
+  - {id: hozir, text: "Hozir", emergency: false, tier: 2}
+  - {id: tezroq, text: "Tezroq", emergency: false, tier: 2}
+  - {id: sekinroq, text: "Sekinroq", emergency: false, tier: 2}
+  - {id: kutaman, text: "Kutaman", emergency: false, tier: 2}
+  - {id: eshitmadim, text: "Eshitmadim", emergency: false, tier: 2}
+  - {id: korinmayapti, text: "Ko'rinmayapti", emergency: false, tier: 2}
+  - {id: gapira_olmayman, text: "Men gapira olmayman", emergency: false, tier: 2}
+  - {id: labimga_qarang, text: "Labimga qarang", emergency: false, tier: 2}
+  - {id: harfma_harf, text: "Harfma-harf aytaman", emergency: false, tier: 2}
+  - {id: boshqa_soz, text: "Boshqa so'z", emergency: false, tier: 2}
+  - {id: bu_emas, text: "Yo'q, bu emas", emergency: false, tier: 2}
+  - {id: ha_shu, text: "Ha, shu", emergency: false, tier: 2}
+  - {id: muhim, text: "Bu muhim", emergency: false, tier: 2}
+  - {id: shoshilinch, text: "Bu shoshilinch", emergency: true, tier: 2}
+  - {id: savolim, text: "Savolim bor", emergency: false, tier: 2}
+  - {id: aytmoqchiman, text: "Bir narsa aytmoqchiman", emergency: false, tier: 2}
+  - {id: oylab_koray, text: "O'ylab ko'ray", emergency: false, tier: 2}
+  - {id: joyida, text: "Hammasi joyida", emergency: false, tier: 2}
+  - {id: bugun, text: "Bugun", emergency: false, tier: 2}
+  - {id: ertaga, text: "Ertaga", emergency: false, tier: 2}
+  - {id: kecha, text: "Kecha", emergency: false, tier: 2}
+  - {id: ertalab, text: "Ertalab", emergency: false, tier: 2}
+  - {id: kechqurun, text: "Kechqurun", emergency: false, tier: 2}
+  - {id: tunda, text: "Tunda", emergency: false, tier: 2}
+  - {id: bir, text: "Bir", emergency: false, tier: 2}
+  - {id: ikki, text: "Ikki", emergency: false, tier: 2}
+  - {id: uch, text: "Uch", emergency: false, tier: 2}
+  - {id: tort, text: "To'rt", emergency: false, tier: 2}
+  - {id: besh, text: "Besh", emergency: false, tier: 2}
+  - {id: olti, text: "Olti", emergency: false, tier: 2}
+  - {id: yetti, text: "Yetti", emergency: false, tier: 2}
+  - {id: sakkiz, text: "Sakkiz", emergency: false, tier: 2}
+  - {id: toqqiz, text: "To'qqiz", emergency: false, tier: 2}
+  - {id: on, text: "O'n", emergency: false, tier: 2}
+  - {id: besh_daqiqa, text: "Besh daqiqa", emergency: false, tier: 2}
+  - {id: bir_soat, text: "Bir soat", emergency: false, tier: 2}
+  - {id: qanday_kun, text: "Bugun qanday kun", emergency: false, tier: 2}
+  - {id: sana, text: "Bugun nechanchi sana", emergency: false, tier: 2}
+  - {id: qachon, text: "Qachon", emergency: false, tier: 2}
+  - {id: uzoq, text: "Uzoq vaqt", emergency: false, tier: 2}
+  - {id: tez_orada, text: "Tez orada", emergency: false, tier: 2}
+  - {id: har_kuni, text: "Har kuni", emergency: false, tier: 2}
+  - {id: hech_qachon, text: "Hech qachon", emergency: false, tier: 2}
+  - {id: tv_yoq, text: "Televizorni yoqing", emergency: false, tier: 2}
+  - {id: tv_ochir, text: "Televizorni o'chiring", emergency: false, tier: 2}
+  - {id: ovoz_past, text: "Ovozini pasaytiring", emergency: false, tier: 2}
+  - {id: ovoz_baland, text: "Ovozini balandlating", emergency: false, tier: 2}
+  - {id: chiroq_yoq, text: "Chiroqni yoqing", emergency: false, tier: 2}
+  - {id: deraza_yop, text: "Derazani yoping", emergency: false, tier: 2}
+  - {id: eshik_och, text: "Eshikni oching", emergency: false, tier: 2}
+  - {id: eshik_yop, text: "Eshikni yoping", emergency: false, tier: 2}
+  - {id: parda_yop, text: "Pardani torting", emergency: false, tier: 2}
+  - {id: parda_och, text: "Pardani oching", emergency: false, tier: 2}
+  - {id: konditsioner, text: "Konditsionerni yoqing", emergency: false, tier: 2}
+  - {id: isitgich, text: "Isitgichni yoqing", emergency: false, tier: 2}
+  - {id: shovqin, text: "Juda shovqin", emergency: false, tier: 2}
+  - {id: jimjit, text: "Jimjitlik kerak", emergency: false, tier: 2}
+  - {id: musiqa, text: "Musiqa qo'ying", emergency: false, tier: 2}
+  - {id: quron, text: "Qur'on qo'ying", emergency: false, tier: 2}
+  - {id: namoz, text: "Namoz o'qimoqchiman", emergency: false, tier: 2}
+  - {id: kitob, text: "Kitob o'qib bering", emergency: false, tier: 2}
+  - {id: yangilik, text: "Yangiliklarni ayting", emergency: false, tier: 2}
+  - {id: zaryad, text: "Telefonni zaryadga qo'ying", emergency: false, tier: 2}
+  - {id: tashqari, text: "Tashqariga chiqmoqchiman", emergency: false, tier: 2}
+  - {id: aravacha, text: "Aravachaga o'tqazing", emergency: false, tier: 2}
+  - {id: hovli, text: "Hovliga olib chiqing", emergency: false, tier: 2}
+  - {id: uyga, text: "Uyga ketmoqchiman", emergency: false, tier: 2}
+  - {id: shamollat, text: "Xonani shamollating", emergency: false, tier: 2}
+  - {id: nima, text: "Nima", emergency: false, tier: 2}
+  - {id: kim, text: "Kim", emergency: false, tier: 2}
+  - {id: qayerda, text: "Qayerda", emergency: false, tier: 2}
+  - {id: nega, text: "Nega", emergency: false, tier: 2}
+  - {id: qanday, text: "Qanday", emergency: false, tier: 2}
+  - {id: qancha, text: "Qancha", emergency: false, tier: 2}
+  - {id: nima_boldi, text: "Nima bo'ldi", emergency: false, tier: 2}
+  - {id: qayerdaman, text: "Men qayerdaman", emergency: false, tier: 2}
+  - {id: ahvolim, text: "Ahvolim qanday", emergency: false, tier: 2}
+  - {id: nima_qilyapsiz, text: "Nima qilyapsiz", emergency: false, tier: 2}
+  - {id: ismingiz, text: "Ismingiz nima", emergency: false, tier: 2}
+  - {id: mening_ismim, text: "Mening ismim", emergency: false, tier: 2}
+  - {id: narxi, text: "Bu qancha turadi", emergency: false, tier: 2}
+  - {id: raqamingiz, text: "Telefon raqamingiz qanday", emergency: false, tier: 2}
+  - {id: kim_shifokor, text: "Mening shifokorim kim", emergency: false, tier: 2}
+  - {id: qanday_dori, text: "Bu qanday dori", emergency: false, tier: 2}
+  - {id: qancha_qoldi, text: "Qancha vaqt qoldi", emergency: false, tier: 2}
+  - {id: mumkinmi, text: "Mumkinmi", emergency: false, tier: 2}
+  - {id: yordam_kerakmi, text: "Yordam kerakmi", emergency: false, tier: 2}
+  - {id: qaytasizmi, text: "Qaytib kelasizmi", emergency: false, tier: 2}
+  - {id: koz_ogriq, text: "Ko'zim og'riyapti", emergency: false, tier: 2}
+  - {id: chuqur_nafas, text: "Chuqur nafas olay", emergency: false, tier: 2}
+  - {id: yotolmayman, text: "Yotolmayapman", emergency: false, tier: 2}
+  - {id: qimirlay_olmayman, text: "Qimirlay olmayapman", emergency: true, tier: 2}
+  - {id: qol_uvushdi, text: "Qo'lim uvushdi", emergency: false, tier: 2}
+  - {id: oyoq_uvushdi, text: "Oyog'im uvushdi", emergency: false, tier: 2}
+  - {id: shishdi, text: "Shishib ketdi", emergency: false, tier: 2}
+  - {id: ogiz_quruq, text: "Og'zim qurib qoldi", emergency: false, tier: 2}
+  - {id: lab_quruq, text: "Labim qurib qoldi", emergency: false, tier: 2}
+  - {id: krem, text: "Krem surting", emergency: false, tier: 2}
+  - {id: massaj, text: "Massaj qiling", emergency: false, tier: 2}
+  - {id: grelka, text: "Grelka bering", emergency: false, tier: 2}
+  - {id: muz, text: "Muz qo'ying", emergency: false, tier: 2}
+  - {id: kok_choy, text: "Ko'k choy bering", emergency: false, tier: 2}
+  - {id: asal, text: "Asal bering", emergency: false, tier: 2}
+  - {id: dush, text: "Dush qabul qilmoqchiman", emergency: false, tier: 2}
+  - {id: soqol, text: "Soqolimni oling", emergency: false, tier: 2}
+  - {id: tirnoq, text: "Tirnog'imni oling", emergency: false, tier: 2}
+  - {id: tagliq, text: "Tagligimni almashtiring", emergency: false, tier: 2}
+  - {id: utka, text: "Utka bering", emergency: false, tier: 2}

@@ -16,15 +16,19 @@ Foydalanuvchi bilan FAQAT o'zbek tilida gaplash. Reja: `docs/Sado_texnik_reja.pd
 - `python -m sado bench` — DTW tezligi
 
 ## Tuzilma
-- `sado/features.py` M1: MediaPipe FaceLandmarker (VIDEO), 40 lab nuqtasi normallashtirish, 28 og'iz blendshape, ochilish -> 109 o'lchamli vektor; sifat ogohlantirishlari
+- `sado/features.py` M1 (FEAT_VERSION 2): 219 o'lcham = coord 80 + depth(z) 40 + geom 12 (shoelace yuza, 3 nuqtada ochilish, qalinlik) + blendshape 28 + DCT 59 (affin tekislangan 64x32 og'iz matritsasi). Har kadr 88x88 og'iz tasviri (v1 uchun) ham
 - `sado/vad.py` M2: vizual VAD (ochilish + tezlik + blendshape o'zgarishi, moslashuvchan baseline)
-- `sado/profile.py` M3: UUID, PIN -> scrypt -> AES-256-GCM, 5 xato -> blok, eksport/import `.sadoprofile`
-- `sado/recognizer.py` M5: `Recognizer` interfeysi; `DTWRecognizer` (z-norm + delta, kosinus prefiltr top-5, Sakoe-Chiba DTW, margin), `leave_one_out`
+- `sado/profile.py` M3: UUID, PIN -> scrypt -> AES-256-GCM, 5 xato -> blok, eksport/import `.sadoprofile`. Namunalar `samples.db` (SQLite, har qator shifrlangan feat + roi)
+- `sado/recognizer.py` M5: `DTWRecognizer` — z-norm + guruh og'irliklari + delta, kosinus prefiltr (matritsa), BLAS masofa + numba DTW, avtomatik reject chegarasi, inkremental kesh. 300x10 namunada ~47 ms
+- `sado/llm.py` — Ollama (127.0.0.1) `qwen3.5:4b`: gap rejimida bo'laklar variantlaridan to'g'ri gap tuzadi
 - `sado/voice.py` M6: mikrofon yozuvi, fayl import, Windows SAPI oflayn TTS (faqat ru/en), ijro
-- `sado/gui/` M4+M7: PySide6 ilova — Jonli / Kalibrovka / Ovoz banki / Natija va sozlamalar
+- `sado/gui/` M4+M7: PySide6 ilova. Oqimlar: kamera thread, Worker QThread (MediaPipe+VAD, kichraytirilgan kadr, ui_busy bilan), RecognizerThread (DTW). Kalibrovka 2 bosqich (30 / 300 ibora) x 10 takror
+- `phrases/*.yaml` — 300 ibora (tier 1 = birinchi 30), `scripts/gen_phrases.py` dan; `docs/BOZOR.md` — bozor rejasi
 - Namuna kaliti: `"<gapirish_tili>:<ibora_id>"`. Ovoz: `voice/<ovoz_tili>/<id>.wav.enc` (gapirish va ovoz tili alohida — tarjima rejimi)
 
-## Holat (2026-11-25)
+## Holat (2026-11-25, v0.2)
+- v0.2: piksel DCT + 3D + geometriya, SQLite baza, 300 ibora, 10 takror, LLM gap rejimi, qotish tuzatildi (GUI max 55 ms).
+- Kamera xona qorong'i bo'lsa 15 kadr/s (avto-ekspozitsiya); qo'lda ekspozitsiya bu drayverda qora tasvir beradi.
 - M0–M7 asosiy kod tayyor, 10 test o'tadi, kamera 28-30 FPS, MediaPipe ~17 ms/kadr, DTW 50x5 ~60 ms.
 - Keyingi: haqiqiy odamda kalibrovka + aniqlik o'lchash, VAD chegaralarini sozlash (M8),
   o'zbekcha oflayn TTS (Navoiy/Chatterbox, M6.5), v1 Auto-AVSR ONNX (M9), qurilma (M10).

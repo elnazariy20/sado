@@ -1,32 +1,302 @@
-# Iboralar (en). id barcha tillarda bir xil bo'lishi shart.
+# Iboralar (en), 300 ta. id barcha tillarda bir xil. tier 1 = 1-bosqich.
 phrases:
-  - {id: salom, text: "Hello", emergency: false}
-  - {id: rahmat, text: "Thank you", emergency: false}
-  - {id: ha, text: "Yes", emergency: false}
-  - {id: yoq, text: "No", emergency: false}
-  - {id: suv, text: "Please give me water", emergency: false}
-  - {id: ogriyapti, text: "It hurts", emergency: true}
-  - {id: shifokor, text: "Call the doctor", emergency: true}
-  - {id: nafas, text: "I can't breathe", emergency: true}
-  - {id: yordam, text: "Help me", emergency: true}
-  - {id: hamshira, text: "Call the nurse", emergency: true}
-  - {id: hojatxona, text: "I need the toilet", emergency: false}
-  - {id: ochman, text: "I am hungry", emergency: false}
-  - {id: sovuq, text: "I am cold", emergency: false}
-  - {id: issiq, text: "I am hot", emergency: false}
-  - {id: charchadim, text: "I am tired", emergency: false}
-  - {id: uxlash, text: "I want to sleep", emergency: false}
-  - {id: dori, text: "Give me my medicine", emergency: false}
-  - {id: yaxshi, text: "I am fine", emergency: false}
-  - {id: yomon, text: "I feel bad", emergency: true}
-  - {id: oila, text: "Call my family", emergency: false}
-  - {id: telefon, text: "Give me my phone", emergency: false}
-  - {id: chiroq, text: "Turn off the light", emergency: false}
-  - {id: deraza, text: "Open the window", emergency: false}
-  - {id: yostiq, text: "Fix my pillow", emergency: false}
-  - {id: agdaring, text: "Turn me over", emergency: false}
-  - {id: takrorlang, text: "Please repeat", emergency: false}
-  - {id: tushunmadim, text: "I don't understand", emergency: false}
-  - {id: kuting, text: "Wait a minute", emergency: false}
-  - {id: soat, text: "What time is it", emergency: false}
-  - {id: xayr, text: "Goodbye", emergency: false}
+  - {id: salom, text: "Hello", emergency: false, tier: 1}
+  - {id: rahmat, text: "Thank you", emergency: false, tier: 1}
+  - {id: ha, text: "Yes", emergency: false, tier: 1}
+  - {id: yoq, text: "No", emergency: false, tier: 1}
+  - {id: suv, text: "Please give me water", emergency: false, tier: 1}
+  - {id: ogriyapti, text: "It hurts", emergency: true, tier: 1}
+  - {id: shifokor, text: "Call the doctor", emergency: true, tier: 1}
+  - {id: nafas, text: "I can't breathe", emergency: true, tier: 1}
+  - {id: yordam, text: "Help me", emergency: true, tier: 1}
+  - {id: hamshira, text: "Call the nurse", emergency: true, tier: 1}
+  - {id: hojatxona, text: "I need the toilet", emergency: false, tier: 1}
+  - {id: ochman, text: "I am hungry", emergency: false, tier: 1}
+  - {id: sovuq, text: "I am cold", emergency: false, tier: 1}
+  - {id: issiq, text: "I am hot", emergency: false, tier: 1}
+  - {id: charchadim, text: "I am tired", emergency: false, tier: 1}
+  - {id: uxlash, text: "I want to sleep", emergency: false, tier: 1}
+  - {id: dori, text: "Give me my medicine", emergency: false, tier: 1}
+  - {id: yaxshi, text: "I am fine", emergency: false, tier: 1}
+  - {id: yomon, text: "I feel bad", emergency: true, tier: 1}
+  - {id: oila, text: "Call my family", emergency: false, tier: 1}
+  - {id: telefon, text: "Give me my phone", emergency: false, tier: 1}
+  - {id: chiroq, text: "Turn off the light", emergency: false, tier: 1}
+  - {id: deraza, text: "Open the window", emergency: false, tier: 1}
+  - {id: yostiq, text: "Fix my pillow", emergency: false, tier: 1}
+  - {id: agdaring, text: "Turn me over", emergency: false, tier: 1}
+  - {id: takrorlang, text: "Please repeat", emergency: false, tier: 1}
+  - {id: tushunmadim, text: "I don't understand", emergency: false, tier: 1}
+  - {id: kuting, text: "Wait a minute", emergency: false, tier: 1}
+  - {id: soat, text: "What time is it", emergency: false, tier: 1}
+  - {id: xayr, text: "Goodbye", emergency: false, tier: 1}
+  - {id: bosh_ogriq, text: "I have a headache", emergency: false, tier: 2}
+  - {id: qorin_ogriq, text: "My stomach hurts", emergency: false, tier: 2}
+  - {id: tomoq_ogriq, text: "My throat hurts", emergency: false, tier: 2}
+  - {id: kokrak_ogriq, text: "My chest hurts", emergency: true, tier: 2}
+  - {id: bel_ogriq, text: "My back hurts", emergency: false, tier: 2}
+  - {id: oyoq_ogriq, text: "My leg hurts", emergency: false, tier: 2}
+  - {id: qol_ogriq, text: "My arm hurts", emergency: false, tier: 2}
+  - {id: tish_ogriq, text: "My tooth hurts", emergency: false, tier: 2}
+  - {id: quloq_ogriq, text: "My ear hurts", emergency: false, tier: 2}
+  - {id: kuchli_ogriq, text: "The pain is very strong", emergency: true, tier: 2}
+  - {id: ogriq_kamaydi, text: "The pain is less", emergency: false, tier: 2}
+  - {id: ogriq_kuchaydi, text: "The pain is worse", emergency: true, tier: 2}
+  - {id: kongil_aynish, text: "I feel sick", emergency: false, tier: 2}
+  - {id: qusmoqchiman, text: "I am going to vomit", emergency: true, tier: 2}
+  - {id: bosh_aylanish, text: "I feel dizzy", emergency: false, tier: 2}
+  - {id: isitma, text: "I have a fever", emergency: false, tier: 2}
+  - {id: titrayapman, text: "I am shivering", emergency: false, tier: 2}
+  - {id: terlayapman, text: "I am sweating", emergency: false, tier: 2}
+  - {id: qichishyapti, text: "It itches", emergency: false, tier: 2}
+  - {id: achishyapti, text: "It burns", emergency: false, tier: 2}
+  - {id: yurak, text: "My heart is racing", emergency: true, tier: 2}
+  - {id: bosim, text: "Check my blood pressure", emergency: false, tier: 2}
+  - {id: harorat, text: "Check my temperature", emergency: false, tier: 2}
+  - {id: ogriq_dori, text: "Give me a painkiller", emergency: false, tier: 2}
+  - {id: ukol, text: "No injection please", emergency: false, tier: 2}
+  - {id: ukol_qachon, text: "When is the injection", emergency: false, tier: 2}
+  - {id: tomchi, text: "Check the drip", emergency: false, tier: 2}
+  - {id: trubka, text: "The tube is bothering me", emergency: false, tier: 2}
+  - {id: balgam, text: "I have phlegm", emergency: false, tier: 2}
+  - {id: tozalang, text: "Please suction me", emergency: false, tier: 2}
+  - {id: kislorod, text: "I need oxygen", emergency: true, tier: 2}
+  - {id: yotal, text: "I am coughing", emergency: false, tier: 2}
+  - {id: bogilyapman, text: "I am choking", emergency: true, tier: 2}
+  - {id: qon, text: "I am bleeding", emergency: true, tier: 2}
+  - {id: bogich, text: "Change the bandage", emergency: false, tier: 2}
+  - {id: yara, text: "The wound hurts", emergency: false, tier: 2}
+  - {id: uyqu_dori, text: "Give me a sleeping pill", emergency: false, tier: 2}
+  - {id: dori_ichdim, text: "I took my medicine", emergency: false, tier: 2}
+  - {id: dori_ichmadim, text: "I did not take my medicine", emergency: false, tier: 2}
+  - {id: allergiya, text: "I have an allergy", emergency: false, tier: 2}
+  - {id: nafas_qiyin, text: "It is hard to breathe", emergency: true, tier: 2}
+  - {id: holsizman, text: "I feel weak", emergency: false, tier: 2}
+  - {id: uyqusizlik, text: "I could not sleep", emergency: false, tier: 2}
+  - {id: tush, text: "I had a bad dream", emergency: false, tier: 2}
+  - {id: analiz, text: "What are the test results", emergency: false, tier: 2}
+  - {id: operatsiya, text: "When is the surgery", emergency: false, tier: 2}
+  - {id: uyga_qachon, text: "When can I go home", emergency: false, tier: 2}
+  - {id: shifokor_gapi, text: "I want to talk to the doctor", emergency: false, tier: 2}
+  - {id: tushuntiring, text: "Please explain", emergency: false, tier: 2}
+  - {id: sekin_gapiring, text: "Speak more slowly", emergency: false, tier: 2}
+  - {id: baland_gapiring, text: "Speak louder", emergency: false, tier: 2}
+  - {id: yozib_bering, text: "Please write it down", emergency: false, tier: 2}
+  - {id: ogriq_yoq, text: "No pain", emergency: false, tier: 2}
+  - {id: yaxshilandim, text: "I feel better", emergency: false, tier: 2}
+  - {id: yomonlashdim, text: "I feel worse", emergency: true, tier: 2}
+  - {id: hushimdan, text: "I am fainting", emergency: true, tier: 2}
+  - {id: tez_yordam, text: "Call an ambulance", emergency: true, tier: 2}
+  - {id: qorqyapman, text: "I am scared", emergency: false, tier: 2}
+  - {id: xavotir, text: "I am worried", emergency: false, tier: 2}
+  - {id: tinchlaning, text: "Don't worry", emergency: false, tier: 2}
+  - {id: suv_iliq, text: "Give me warm water", emergency: false, tier: 2}
+  - {id: suv_sovuq, text: "Give me cold water", emergency: false, tier: 2}
+  - {id: choy, text: "I want tea", emergency: false, tier: 2}
+  - {id: qahva, text: "I want coffee", emergency: false, tier: 2}
+  - {id: sut, text: "Give me milk", emergency: false, tier: 2}
+  - {id: sharbat, text: "Give me juice", emergency: false, tier: 2}
+  - {id: ovqat, text: "I want to eat", emergency: false, tier: 2}
+  - {id: yemayman, text: "I will not eat", emergency: false, tier: 2}
+  - {id: toydim, text: "I am full", emergency: false, tier: 2}
+  - {id: shorva, text: "Give me soup", emergency: false, tier: 2}
+  - {id: non, text: "Give me bread", emergency: false, tier: 2}
+  - {id: meva, text: "Give me fruit", emergency: false, tier: 2}
+  - {id: olma, text: "Give me an apple", emergency: false, tier: 2}
+  - {id: shirinlik, text: "Give me something sweet", emergency: false, tier: 2}
+  - {id: tuz, text: "Not enough salt", emergency: false, tier: 2}
+  - {id: achchiq, text: "Too spicy", emergency: false, tier: 2}
+  - {id: issiq_ovqat, text: "The food is too hot", emergency: false, tier: 2}
+  - {id: sovuq_ovqat, text: "The food is cold", emergency: false, tier: 2}
+  - {id: qoshiq, text: "Give me a spoon", emergency: false, tier: 2}
+  - {id: stakan, text: "Give me a glass", emergency: false, tier: 2}
+  - {id: naycha, text: "Give me a straw", emergency: false, tier: 2}
+  - {id: yuvinish, text: "I want to wash", emergency: false, tier: 2}
+  - {id: yuz_yuvish, text: "Wash my face", emergency: false, tier: 2}
+  - {id: tish_yuvish, text: "I want to brush my teeth", emergency: false, tier: 2}
+  - {id: soch, text: "Comb my hair", emergency: false, tier: 2}
+  - {id: kiyim, text: "Change my clothes", emergency: false, tier: 2}
+  - {id: choyshab, text: "Change the sheets", emergency: false, tier: 2}
+  - {id: adyol, text: "Give me a blanket", emergency: false, tier: 2}
+  - {id: adyol_ol, text: "Take the blanket away", emergency: false, tier: 2}
+  - {id: otirish, text: "I want to sit up", emergency: false, tier: 2}
+  - {id: yotish, text: "I want to lie down", emergency: false, tier: 2}
+  - {id: turish, text: "I want to stand up", emergency: false, tier: 2}
+  - {id: yurish, text: "I want to walk", emergency: false, tier: 2}
+  - {id: boshni_kotar, text: "Raise my head", emergency: false, tier: 2}
+  - {id: boshni_pastlat, text: "Lower my head", emergency: false, tier: 2}
+  - {id: kozoynak, text: "Give me my glasses", emergency: false, tier: 2}
+  - {id: eshitish, text: "Give me my hearing aid", emergency: false, tier: 2}
+  - {id: tish_protez, text: "Give me my dentures", emergency: false, tier: 2}
+  - {id: salfetka, text: "Give me a tissue", emergency: false, tier: 2}
+  - {id: sochiq, text: "Give me a towel", emergency: false, tier: 2}
+  - {id: xursandman, text: "I am happy", emergency: false, tier: 2}
+  - {id: xafaman, text: "I am sad", emergency: false, tier: 2}
+  - {id: zerikdim, text: "I am bored", emergency: false, tier: 2}
+  - {id: asabiy, text: "I am nervous", emergency: false, tier: 2}
+  - {id: jahlim, text: "I am angry", emergency: false, tier: 2}
+  - {id: yolgiz, text: "I feel lonely", emergency: false, tier: 2}
+  - {id: sogindim, text: "I miss you", emergency: false, tier: 2}
+  - {id: yaxshi_koraman, text: "I love you", emergency: false, tier: 2}
+  - {id: kechirasiz, text: "Excuse me", emergency: false, tier: 2}
+  - {id: uzr, text: "I am sorry", emergency: false, tier: 2}
+  - {id: minnatdor, text: "I am grateful to you", emergency: false, tier: 2}
+  - {id: katta_rahmat, text: "Thank you very much", emergency: false, tier: 2}
+  - {id: marhamat, text: "You are welcome", emergency: false, tier: 2}
+  - {id: iltimos, text: "Please", emergency: false, tier: 2}
+  - {id: yaxshi_dam, text: "Have a good rest", emergency: false, tier: 2}
+  - {id: xayrli_tong, text: "Good morning", emergency: false, tier: 2}
+  - {id: xayrli_kun, text: "Good afternoon", emergency: false, tier: 2}
+  - {id: xayrli_kech, text: "Good evening", emergency: false, tier: 2}
+  - {id: xayrli_tun, text: "Good night", emergency: false, tier: 2}
+  - {id: qalaysiz, text: "How are you", emergency: false, tier: 2}
+  - {id: yaxshimisiz, text: "Are you well", emergency: false, tier: 2}
+  - {id: tabriklayman, text: "Congratulations", emergency: false, tier: 2}
+  - {id: omad, text: "Good luck", emergency: false, tier: 2}
+  - {id: tinch_qoying, text: "Leave me alone", emergency: false, tier: 2}
+  - {id: yonimda, text: "Stay with me", emergency: false, tier: 2}
+  - {id: ona, text: "Call my mother", emergency: false, tier: 2}
+  - {id: ota, text: "Call my father", emergency: false, tier: 2}
+  - {id: turmush, text: "Call my spouse", emergency: false, tier: 2}
+  - {id: farzand, text: "Call my child", emergency: false, tier: 2}
+  - {id: ogil, text: "Call my son", emergency: false, tier: 2}
+  - {id: qiz, text: "Call my daughter", emergency: false, tier: 2}
+  - {id: aka, text: "Call my brother", emergency: false, tier: 2}
+  - {id: opa, text: "Call my sister", emergency: false, tier: 2}
+  - {id: dost, text: "Call my friend", emergency: false, tier: 2}
+  - {id: mehmon, text: "Do I have visitors", emergency: false, tier: 2}
+  - {id: kim_keldi, text: "Who came", emergency: false, tier: 2}
+  - {id: kirsin, text: "Let them in", emergency: false, tier: 2}
+  - {id: kirmasin, text: "Not now please", emergency: false, tier: 2}
+  - {id: qongiroq, text: "Make a call", emergency: false, tier: 2}
+  - {id: uyga_qongiroq, text: "Call home", emergency: false, tier: 2}
+  - {id: xabar, text: "Send a message", emergency: false, tier: 2}
+  - {id: bolalar, text: "How are the children", emergency: false, tier: 2}
+  - {id: uydagilar, text: "Is everyone at home fine", emergency: false, tier: 2}
+  - {id: salom_ayting, text: "Say hello to them", emergency: false, tier: 2}
+  - {id: kutaman_sizni, text: "I will wait for you", emergency: false, tier: 2}
+  - {id: ha_albatta, text: "Yes, of course", emergency: false, tier: 2}
+  - {id: kerakmas_yoq, text: "No, not needed", emergency: false, tier: 2}
+  - {id: bilmayman, text: "I don't know", emergency: false, tier: 2}
+  - {id: bilaman, text: "I know", emergency: false, tier: 2}
+  - {id: tushundim, text: "I understand", emergency: false, tier: 2}
+  - {id: roziman, text: "I agree", emergency: false, tier: 2}
+  - {id: rozi_emas, text: "I disagree", emergency: false, tier: 2}
+  - {id: balki, text: "Maybe", emergency: false, tier: 2}
+  - {id: togri, text: "That is right", emergency: false, tier: 2}
+  - {id: notogri, text: "That is wrong", emergency: false, tier: 2}
+  - {id: kerak, text: "I need it", emergency: false, tier: 2}
+  - {id: kerak_emas, text: "I don't need it", emergency: false, tier: 2}
+  - {id: yana, text: "More please", emergency: false, tier: 2}
+  - {id: yetarli, text: "That is enough", emergency: false, tier: 2}
+  - {id: toxtang, text: "Stop", emergency: false, tier: 2}
+  - {id: davom, text: "Continue", emergency: false, tier: 2}
+  - {id: keyinroq, text: "Later", emergency: false, tier: 2}
+  - {id: hozir, text: "Now", emergency: false, tier: 2}
+  - {id: tezroq, text: "Faster", emergency: false, tier: 2}
+  - {id: sekinroq, text: "Slower", emergency: false, tier: 2}
+  - {id: kutaman, text: "I will wait", emergency: false, tier: 2}
+  - {id: eshitmadim, text: "I did not hear", emergency: false, tier: 2}
+  - {id: korinmayapti, text: "I can't see", emergency: false, tier: 2}
+  - {id: gapira_olmayman, text: "I cannot speak", emergency: false, tier: 2}
+  - {id: labimga_qarang, text: "Look at my lips", emergency: false, tier: 2}
+  - {id: harfma_harf, text: "I will spell it", emergency: false, tier: 2}
+  - {id: boshqa_soz, text: "Another word", emergency: false, tier: 2}
+  - {id: bu_emas, text: "No, not that", emergency: false, tier: 2}
+  - {id: ha_shu, text: "Yes, that one", emergency: false, tier: 2}
+  - {id: muhim, text: "This is important", emergency: false, tier: 2}
+  - {id: shoshilinch, text: "This is urgent", emergency: true, tier: 2}
+  - {id: savolim, text: "I have a question", emergency: false, tier: 2}
+  - {id: aytmoqchiman, text: "I want to say something", emergency: false, tier: 2}
+  - {id: oylab_koray, text: "Let me think", emergency: false, tier: 2}
+  - {id: joyida, text: "Everything is fine", emergency: false, tier: 2}
+  - {id: bugun, text: "Today", emergency: false, tier: 2}
+  - {id: ertaga, text: "Tomorrow", emergency: false, tier: 2}
+  - {id: kecha, text: "Yesterday", emergency: false, tier: 2}
+  - {id: ertalab, text: "In the morning", emergency: false, tier: 2}
+  - {id: kechqurun, text: "In the evening", emergency: false, tier: 2}
+  - {id: tunda, text: "At night", emergency: false, tier: 2}
+  - {id: bir, text: "One", emergency: false, tier: 2}
+  - {id: ikki, text: "Two", emergency: false, tier: 2}
+  - {id: uch, text: "Three", emergency: false, tier: 2}
+  - {id: tort, text: "Four", emergency: false, tier: 2}
+  - {id: besh, text: "Five", emergency: false, tier: 2}
+  - {id: olti, text: "Six", emergency: false, tier: 2}
+  - {id: yetti, text: "Seven", emergency: false, tier: 2}
+  - {id: sakkiz, text: "Eight", emergency: false, tier: 2}
+  - {id: toqqiz, text: "Nine", emergency: false, tier: 2}
+  - {id: on, text: "Ten", emergency: false, tier: 2}
+  - {id: besh_daqiqa, text: "Five minutes", emergency: false, tier: 2}
+  - {id: bir_soat, text: "One hour", emergency: false, tier: 2}
+  - {id: qanday_kun, text: "What day is it today", emergency: false, tier: 2}
+  - {id: sana, text: "What is the date today", emergency: false, tier: 2}
+  - {id: qachon, text: "When", emergency: false, tier: 2}
+  - {id: uzoq, text: "A long time", emergency: false, tier: 2}
+  - {id: tez_orada, text: "Soon", emergency: false, tier: 2}
+  - {id: har_kuni, text: "Every day", emergency: false, tier: 2}
+  - {id: hech_qachon, text: "Never", emergency: false, tier: 2}
+  - {id: tv_yoq, text: "Turn on the TV", emergency: false, tier: 2}
+  - {id: tv_ochir, text: "Turn off the TV", emergency: false, tier: 2}
+  - {id: ovoz_past, text: "Turn it down", emergency: false, tier: 2}
+  - {id: ovoz_baland, text: "Turn it up", emergency: false, tier: 2}
+  - {id: chiroq_yoq, text: "Turn on the light", emergency: false, tier: 2}
+  - {id: deraza_yop, text: "Close the window", emergency: false, tier: 2}
+  - {id: eshik_och, text: "Open the door", emergency: false, tier: 2}
+  - {id: eshik_yop, text: "Close the door", emergency: false, tier: 2}
+  - {id: parda_yop, text: "Close the curtains", emergency: false, tier: 2}
+  - {id: parda_och, text: "Open the curtains", emergency: false, tier: 2}
+  - {id: konditsioner, text: "Turn on the air conditioner", emergency: false, tier: 2}
+  - {id: isitgich, text: "Turn on the heater", emergency: false, tier: 2}
+  - {id: shovqin, text: "It is too noisy", emergency: false, tier: 2}
+  - {id: jimjit, text: "I need quiet", emergency: false, tier: 2}
+  - {id: musiqa, text: "Play some music", emergency: false, tier: 2}
+  - {id: quron, text: "Play the Quran", emergency: false, tier: 2}
+  - {id: namoz, text: "I want to pray", emergency: false, tier: 2}
+  - {id: kitob, text: "Read me a book", emergency: false, tier: 2}
+  - {id: yangilik, text: "Tell me the news", emergency: false, tier: 2}
+  - {id: zaryad, text: "Charge my phone", emergency: false, tier: 2}
+  - {id: tashqari, text: "I want to go outside", emergency: false, tier: 2}
+  - {id: aravacha, text: "Put me in the wheelchair", emergency: false, tier: 2}
+  - {id: hovli, text: "Take me to the yard", emergency: false, tier: 2}
+  - {id: uyga, text: "I want to go home", emergency: false, tier: 2}
+  - {id: shamollat, text: "Air the room", emergency: false, tier: 2}
+  - {id: nima, text: "What", emergency: false, tier: 2}
+  - {id: kim, text: "Who", emergency: false, tier: 2}
+  - {id: qayerda, text: "Where", emergency: false, tier: 2}
+  - {id: nega, text: "Why", emergency: false, tier: 2}
+  - {id: qanday, text: "How", emergency: false, tier: 2}
+  - {id: qancha, text: "How much", emergency: false, tier: 2}
+  - {id: nima_boldi, text: "What happened", emergency: false, tier: 2}
+  - {id: qayerdaman, text: "Where am I", emergency: false, tier: 2}
+  - {id: ahvolim, text: "How is my condition", emergency: false, tier: 2}
+  - {id: nima_qilyapsiz, text: "What are you doing", emergency: false, tier: 2}
+  - {id: ismingiz, text: "What is your name", emergency: false, tier: 2}
+  - {id: mening_ismim, text: "My name is", emergency: false, tier: 2}
+  - {id: narxi, text: "How much does it cost", emergency: false, tier: 2}
+  - {id: raqamingiz, text: "What is your phone number", emergency: false, tier: 2}
+  - {id: kim_shifokor, text: "Who is my doctor", emergency: false, tier: 2}
+  - {id: qanday_dori, text: "What medicine is this", emergency: false, tier: 2}
+  - {id: qancha_qoldi, text: "How much longer", emergency: false, tier: 2}
+  - {id: mumkinmi, text: "May I", emergency: false, tier: 2}
+  - {id: yordam_kerakmi, text: "Do you need help", emergency: false, tier: 2}
+  - {id: qaytasizmi, text: "Will you come back", emergency: false, tier: 2}
+  - {id: koz_ogriq, text: "My eyes hurt", emergency: false, tier: 2}
+  - {id: chuqur_nafas, text: "Let me take a deep breath", emergency: false, tier: 2}
+  - {id: yotolmayman, text: "I can't lie down", emergency: false, tier: 2}
+  - {id: qimirlay_olmayman, text: "I can't move", emergency: true, tier: 2}
+  - {id: qol_uvushdi, text: "My hand is numb", emergency: false, tier: 2}
+  - {id: oyoq_uvushdi, text: "My leg is numb", emergency: false, tier: 2}
+  - {id: shishdi, text: "It is swollen", emergency: false, tier: 2}
+  - {id: ogiz_quruq, text: "My mouth is dry", emergency: false, tier: 2}
+  - {id: lab_quruq, text: "My lips are dry", emergency: false, tier: 2}
+  - {id: krem, text: "Apply some cream", emergency: false, tier: 2}
+  - {id: massaj, text: "Give me a massage", emergency: false, tier: 2}
+  - {id: grelka, text: "Give me a hot water bottle", emergency: false, tier: 2}
+  - {id: muz, text: "Put some ice on it", emergency: false, tier: 2}
+  - {id: kok_choy, text: "Give me green tea", emergency: false, tier: 2}
+  - {id: asal, text: "Give me honey", emergency: false, tier: 2}
+  - {id: dush, text: "I want to take a shower", emergency: false, tier: 2}
+  - {id: soqol, text: "Shave me", emergency: false, tier: 2}
+  - {id: tirnoq, text: "Cut my nails", emergency: false, tier: 2}
+  - {id: tagliq, text: "Change my diaper", emergency: false, tier: 2}
+  - {id: utka, text: "Give me the bedpan", emergency: false, tier: 2}

@@ -25,7 +25,33 @@ def tmp_profiles(tmp_path, monkeypatch):
 
 def test_phrases_same_ids():
     ids = [[p.id for p in load_phrases(lang)] for lang in ("uz", "ru", "en")]
-    assert ids[0] == ids[1] == ids[2] and len(ids[0]) >= 30
+    assert ids[0] == ids[1] == ids[2] and len(ids[0]) == 300
+    assert len(load_phrases("uz", tier=1)) == 30
+
+
+def test_polygon_area_shoelace():
+    from sado.features import polygon_area
+    sq = np.array([[0, 0], [2, 0], [2, 2], [0, 2]], float)
+    assert abs(polygon_area(sq) - 4.0) < 1e-9
+    t = np.linspace(0, 2 * np.pi, 400, endpoint=False)
+    circ = np.stack([np.cos(t), np.sin(t)], 1)
+    assert abs(polygon_area(circ) - np.pi) < 1e-3
+
+
+def test_mouth_roi_and_dct_invariance():
+    import cv2
+    from sado.features import N_DCT, dct_features, mouth_roi
+    img = np.zeros((400, 600), np.uint8)
+    cv2.ellipse(img, (300, 200), (80, 30), 0, 0, 360, 200, -1)
+    a = mouth_roi(img, (300, 200), 160.0, 0.0, 64, 32)
+    # aylantirilgan va kattalashtirilgan versiya — tekislangandan keyin bir xil bo'lishi kerak
+    M = cv2.getRotationMatrix2D((300, 200), 20, 1.5)
+    img2 = cv2.warpAffine(img, M, (600, 400))
+    b = mouth_roi(img2, (300, 200), 240.0, np.deg2rad(-20), 64, 32)
+    fa, fb = dct_features(a), dct_features(b)
+    assert fa.shape == (N_DCT,)
+    assert np.corrcoef(fa, fb)[0, 1] > 0.95
+    assert np.abs(dct_features(a) - dct_features((a * 0.5 + 40).astype(np.uint8))).max() < 0.2
 
 
 def test_normalize_invariant_to_scale_shift_rotation():
@@ -98,10 +124,18 @@ def test_profile_encrypt_roundtrip_and_pin(cfg, tmp_profiles):
     seq = np.ones((10, FEAT_DIM), np.float32)
     p.add_template("uz:suv", seq)
     p.save_voice("uz", "suv", b"RIFFfake")
-    raw = (tmp_profiles / p.id / "templates.enc").read_bytes()
-    assert b"suv" not in raw  # shifrlangan
+    p.add_template("uz:suv", seq * 2, roi=np.zeros((10, 88, 88), np.uint8))
+    p.close()
+    import sqlite3
+    db = sqlite3.connect(tmp_profiles / p.id / "samples.db")
+    blob = db.execute("SELECT feat FROM samples LIMIT 1").fetchone()[0]
+    db.close()
+    assert blob.startswith(P.MAGIC) and np.ones(4, np.float32).tobytes() not in blob  # shifrlangan
     q = P.Profile.open(p.id, "1234", cfg)
-    assert np.allclose(q.templates["uz:suv"][0], seq)
+    assert np.allclose(q.templates["uz:suv"][0], seq) and len(q.templates["uz:suv"]) == 2
+    assert q.db_stats()["with_roi"] == 1
+    assert q.undo_last("uz:suv") and len(q.templates["uz:suv"]) == 1
+    q.close()
     assert q.load_voice("uz", "suv") == b"RIFFfake"
     with pytest.raises(P.PinError):
         P.Profile.open(p.id, "0000", cfg)
@@ -123,12 +157,15 @@ def test_pin_lockout(cfg, tmp_profiles):
 def test_export_import(cfg, tmp_profiles, tmp_path):
     p = P.Profile.create("E", "4321", ["uz", "ru"], cfg)
     p.add_template("uz:ha", np.zeros((5, FEAT_DIM), np.float32))
+    p.close()
     f = p.export(tmp_path / "x.sadoprofile")
     import shutil
     shutil.rmtree(tmp_profiles / p.id)
     pid = P.import_profile(f)
     assert pid == p.id
-    assert "uz:ha" in P.Profile.open(pid, "4321", cfg).templates
+    q = P.Profile.open(pid, "4321", cfg)
+    assert "uz:ha" in q.templates
+    q.close()
 
 
 def test_offline_guard():

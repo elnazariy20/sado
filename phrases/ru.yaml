@@ -1,32 +1,302 @@
-# Iboralar (ru). id barcha tillarda bir xil bo'lishi shart.
+# Iboralar (ru), 300 ta. id barcha tillarda bir xil. tier 1 = 1-bosqich.
 phrases:
-  - {id: salom, text: "Здравствуйте", emergency: false}
-  - {id: rahmat, text: "Спасибо", emergency: false}
-  - {id: ha, text: "Да", emergency: false}
-  - {id: yoq, text: "Нет", emergency: false}
-  - {id: suv, text: "Дайте мне воды", emergency: false}
-  - {id: ogriyapti, text: "Мне больно", emergency: true}
-  - {id: shifokor, text: "Позовите врача", emergency: true}
-  - {id: nafas, text: "Мне трудно дышать", emergency: true}
-  - {id: yordam, text: "Помогите", emergency: true}
-  - {id: hamshira, text: "Позовите медсестру", emergency: true}
-  - {id: hojatxona, text: "Мне нужно в туалет", emergency: false}
-  - {id: ochman, text: "Я голоден", emergency: false}
-  - {id: sovuq, text: "Мне холодно", emergency: false}
-  - {id: issiq, text: "Мне жарко", emergency: false}
-  - {id: charchadim, text: "Я устал", emergency: false}
-  - {id: uxlash, text: "Я хочу спать", emergency: false}
-  - {id: dori, text: "Дайте лекарство", emergency: false}
-  - {id: yaxshi, text: "Я в порядке", emergency: false}
-  - {id: yomon, text: "Мне плохо", emergency: true}
-  - {id: oila, text: "Позовите мою семью", emergency: false}
-  - {id: telefon, text: "Дайте мой телефон", emergency: false}
-  - {id: chiroq, text: "Выключите свет", emergency: false}
-  - {id: deraza, text: "Откройте окно", emergency: false}
-  - {id: yostiq, text: "Поправьте подушку", emergency: false}
-  - {id: agdaring, text: "Переверните меня", emergency: false}
-  - {id: takrorlang, text: "Повторите", emergency: false}
-  - {id: tushunmadim, text: "Я не понял", emergency: false}
-  - {id: kuting, text: "Подождите минуту", emergency: false}
-  - {id: soat, text: "Который час", emergency: false}
-  - {id: xayr, text: "До свидания", emergency: false}
+  - {id: salom, text: "Здравствуйте", emergency: false, tier: 1}
+  - {id: rahmat, text: "Спасибо", emergency: false, tier: 1}
+  - {id: ha, text: "Да", emergency: false, tier: 1}
+  - {id: yoq, text: "Нет", emergency: false, tier: 1}
+  - {id: suv, text: "Дайте мне воды", emergency: false, tier: 1}
+  - {id: ogriyapti, text: "Мне больно", emergency: true, tier: 1}
+  - {id: shifokor, text: "Позовите врача", emergency: true, tier: 1}
+  - {id: nafas, text: "Мне трудно дышать", emergency: true, tier: 1}
+  - {id: yordam, text: "Помогите", emergency: true, tier: 1}
+  - {id: hamshira, text: "Позовите медсестру", emergency: true, tier: 1}
+  - {id: hojatxona, text: "Мне нужно в туалет", emergency: false, tier: 1}
+  - {id: ochman, text: "Я голоден", emergency: false, tier: 1}
+  - {id: sovuq, text: "Мне холодно", emergency: false, tier: 1}
+  - {id: issiq, text: "Мне жарко", emergency: false, tier: 1}
+  - {id: charchadim, text: "Я устал", emergency: false, tier: 1}
+  - {id: uxlash, text: "Я хочу спать", emergency: false, tier: 1}
+  - {id: dori, text: "Дайте лекарство", emergency: false, tier: 1}
+  - {id: yaxshi, text: "Я в порядке", emergency: false, tier: 1}
+  - {id: yomon, text: "Мне плохо", emergency: true, tier: 1}
+  - {id: oila, text: "Позовите мою семью", emergency: false, tier: 1}
+  - {id: telefon, text: "Дайте мой телефон", emergency: false, tier: 1}
+  - {id: chiroq, text: "Выключите свет", emergency: false, tier: 1}
+  - {id: deraza, text: "Откройте окно", emergency: false, tier: 1}
+  - {id: yostiq, text: "Поправьте подушку", emergency: false, tier: 1}
+  - {id: agdaring, text: "Переверните меня", emergency: false, tier: 1}
+  - {id: takrorlang, text: "Повторите", emergency: false, tier: 1}
+  - {id: tushunmadim, text: "Я не понял", emergency: false, tier: 1}
+  - {id: kuting, text: "Подождите минуту", emergency: false, tier: 1}
+  - {id: soat, text: "Который час", emergency: false, tier: 1}
+  - {id: xayr, text: "До свидания", emergency: false, tier: 1}
+  - {id: bosh_ogriq, text: "У меня болит голова", emergency: false, tier: 2}
+  - {id: qorin_ogriq, text: "У меня болит живот", emergency: false, tier: 2}
+  - {id: tomoq_ogriq, text: "У меня болит горло", emergency: false, tier: 2}
+  - {id: kokrak_ogriq, text: "У меня болит грудь", emergency: true, tier: 2}
+  - {id: bel_ogriq, text: "У меня болит спина", emergency: false, tier: 2}
+  - {id: oyoq_ogriq, text: "У меня болит нога", emergency: false, tier: 2}
+  - {id: qol_ogriq, text: "У меня болит рука", emergency: false, tier: 2}
+  - {id: tish_ogriq, text: "У меня болит зуб", emergency: false, tier: 2}
+  - {id: quloq_ogriq, text: "У меня болит ухо", emergency: false, tier: 2}
+  - {id: kuchli_ogriq, text: "Боль очень сильная", emergency: true, tier: 2}
+  - {id: ogriq_kamaydi, text: "Боль уменьшилась", emergency: false, tier: 2}
+  - {id: ogriq_kuchaydi, text: "Боль усилилась", emergency: true, tier: 2}
+  - {id: kongil_aynish, text: "Меня тошнит", emergency: false, tier: 2}
+  - {id: qusmoqchiman, text: "Меня сейчас вырвет", emergency: true, tier: 2}
+  - {id: bosh_aylanish, text: "У меня кружится голова", emergency: false, tier: 2}
+  - {id: isitma, text: "У меня температура", emergency: false, tier: 2}
+  - {id: titrayapman, text: "Меня знобит", emergency: false, tier: 2}
+  - {id: terlayapman, text: "Я потею", emergency: false, tier: 2}
+  - {id: qichishyapti, text: "Чешется", emergency: false, tier: 2}
+  - {id: achishyapti, text: "Жжёт", emergency: false, tier: 2}
+  - {id: yurak, text: "У меня быстро бьётся сердце", emergency: true, tier: 2}
+  - {id: bosim, text: "Измерьте мне давление", emergency: false, tier: 2}
+  - {id: harorat, text: "Измерьте мне температуру", emergency: false, tier: 2}
+  - {id: ogriq_dori, text: "Дайте обезболивающее", emergency: false, tier: 2}
+  - {id: ukol, text: "Не делайте укол", emergency: false, tier: 2}
+  - {id: ukol_qachon, text: "Когда будет укол", emergency: false, tier: 2}
+  - {id: tomchi, text: "Проверьте капельницу", emergency: false, tier: 2}
+  - {id: trubka, text: "Трубка мешает", emergency: false, tier: 2}
+  - {id: balgam, text: "У меня мокрота", emergency: false, tier: 2}
+  - {id: tozalang, text: "Отсосите мокроту", emergency: false, tier: 2}
+  - {id: kislorod, text: "Нужен кислород", emergency: true, tier: 2}
+  - {id: yotal, text: "Я кашляю", emergency: false, tier: 2}
+  - {id: bogilyapman, text: "Я задыхаюсь", emergency: true, tier: 2}
+  - {id: qon, text: "Идёт кровь", emergency: true, tier: 2}
+  - {id: bogich, text: "Смените повязку", emergency: false, tier: 2}
+  - {id: yara, text: "Рана болит", emergency: false, tier: 2}
+  - {id: uyqu_dori, text: "Дайте снотворное", emergency: false, tier: 2}
+  - {id: dori_ichdim, text: "Я выпил лекарство", emergency: false, tier: 2}
+  - {id: dori_ichmadim, text: "Я не выпил лекарство", emergency: false, tier: 2}
+  - {id: allergiya, text: "У меня аллергия", emergency: false, tier: 2}
+  - {id: nafas_qiyin, text: "Тяжело дышать", emergency: true, tier: 2}
+  - {id: holsizman, text: "У меня нет сил", emergency: false, tier: 2}
+  - {id: uyqusizlik, text: "Я не смог уснуть", emergency: false, tier: 2}
+  - {id: tush, text: "Мне приснился плохой сон", emergency: false, tier: 2}
+  - {id: analiz, text: "Какие результаты анализов", emergency: false, tier: 2}
+  - {id: operatsiya, text: "Когда операция", emergency: false, tier: 2}
+  - {id: uyga_qachon, text: "Когда меня выпишут", emergency: false, tier: 2}
+  - {id: shifokor_gapi, text: "Хочу поговорить с врачом", emergency: false, tier: 2}
+  - {id: tushuntiring, text: "Объясните мне", emergency: false, tier: 2}
+  - {id: sekin_gapiring, text: "Говорите медленнее", emergency: false, tier: 2}
+  - {id: baland_gapiring, text: "Говорите громче", emergency: false, tier: 2}
+  - {id: yozib_bering, text: "Напишите мне", emergency: false, tier: 2}
+  - {id: ogriq_yoq, text: "Боли нет", emergency: false, tier: 2}
+  - {id: yaxshilandim, text: "Мне лучше", emergency: false, tier: 2}
+  - {id: yomonlashdim, text: "Мне хуже", emergency: true, tier: 2}
+  - {id: hushimdan, text: "Я теряю сознание", emergency: true, tier: 2}
+  - {id: tez_yordam, text: "Вызовите скорую", emergency: true, tier: 2}
+  - {id: qorqyapman, text: "Мне страшно", emergency: false, tier: 2}
+  - {id: xavotir, text: "Я беспокоюсь", emergency: false, tier: 2}
+  - {id: tinchlaning, text: "Не волнуйтесь", emergency: false, tier: 2}
+  - {id: suv_iliq, text: "Дайте тёплую воду", emergency: false, tier: 2}
+  - {id: suv_sovuq, text: "Дайте холодную воду", emergency: false, tier: 2}
+  - {id: choy, text: "Я хочу чаю", emergency: false, tier: 2}
+  - {id: qahva, text: "Я хочу кофе", emergency: false, tier: 2}
+  - {id: sut, text: "Дайте молоко", emergency: false, tier: 2}
+  - {id: sharbat, text: "Дайте сок", emergency: false, tier: 2}
+  - {id: ovqat, text: "Я хочу есть", emergency: false, tier: 2}
+  - {id: yemayman, text: "Я не буду есть", emergency: false, tier: 2}
+  - {id: toydim, text: "Я наелся", emergency: false, tier: 2}
+  - {id: shorva, text: "Дайте суп", emergency: false, tier: 2}
+  - {id: non, text: "Дайте хлеб", emergency: false, tier: 2}
+  - {id: meva, text: "Дайте фрукты", emergency: false, tier: 2}
+  - {id: olma, text: "Дайте яблоко", emergency: false, tier: 2}
+  - {id: shirinlik, text: "Дайте сладкое", emergency: false, tier: 2}
+  - {id: tuz, text: "Мало соли", emergency: false, tier: 2}
+  - {id: achchiq, text: "Очень остро", emergency: false, tier: 2}
+  - {id: issiq_ovqat, text: "Еда очень горячая", emergency: false, tier: 2}
+  - {id: sovuq_ovqat, text: "Еда остыла", emergency: false, tier: 2}
+  - {id: qoshiq, text: "Дайте ложку", emergency: false, tier: 2}
+  - {id: stakan, text: "Дайте стакан", emergency: false, tier: 2}
+  - {id: naycha, text: "Дайте трубочку", emergency: false, tier: 2}
+  - {id: yuvinish, text: "Я хочу помыться", emergency: false, tier: 2}
+  - {id: yuz_yuvish, text: "Умойте мне лицо", emergency: false, tier: 2}
+  - {id: tish_yuvish, text: "Хочу почистить зубы", emergency: false, tier: 2}
+  - {id: soch, text: "Причешите меня", emergency: false, tier: 2}
+  - {id: kiyim, text: "Смените мне одежду", emergency: false, tier: 2}
+  - {id: choyshab, text: "Смените постельное бельё", emergency: false, tier: 2}
+  - {id: adyol, text: "Дайте одеяло", emergency: false, tier: 2}
+  - {id: adyol_ol, text: "Уберите одеяло", emergency: false, tier: 2}
+  - {id: otirish, text: "Я хочу сесть", emergency: false, tier: 2}
+  - {id: yotish, text: "Я хочу лечь", emergency: false, tier: 2}
+  - {id: turish, text: "Я хочу встать", emergency: false, tier: 2}
+  - {id: yurish, text: "Я хочу пройтись", emergency: false, tier: 2}
+  - {id: boshni_kotar, text: "Поднимите изголовье", emergency: false, tier: 2}
+  - {id: boshni_pastlat, text: "Опустите изголовье", emergency: false, tier: 2}
+  - {id: kozoynak, text: "Дайте мои очки", emergency: false, tier: 2}
+  - {id: eshitish, text: "Дайте слуховой аппарат", emergency: false, tier: 2}
+  - {id: tish_protez, text: "Дайте мой зубной протез", emergency: false, tier: 2}
+  - {id: salfetka, text: "Дайте салфетку", emergency: false, tier: 2}
+  - {id: sochiq, text: "Дайте полотенце", emergency: false, tier: 2}
+  - {id: xursandman, text: "Я рад", emergency: false, tier: 2}
+  - {id: xafaman, text: "Мне грустно", emergency: false, tier: 2}
+  - {id: zerikdim, text: "Мне скучно", emergency: false, tier: 2}
+  - {id: asabiy, text: "Я нервничаю", emergency: false, tier: 2}
+  - {id: jahlim, text: "Я злюсь", emergency: false, tier: 2}
+  - {id: yolgiz, text: "Мне одиноко", emergency: false, tier: 2}
+  - {id: sogindim, text: "Я соскучился", emergency: false, tier: 2}
+  - {id: yaxshi_koraman, text: "Я вас люблю", emergency: false, tier: 2}
+  - {id: kechirasiz, text: "Извините", emergency: false, tier: 2}
+  - {id: uzr, text: "Прошу прощения", emergency: false, tier: 2}
+  - {id: minnatdor, text: "Я вам благодарен", emergency: false, tier: 2}
+  - {id: katta_rahmat, text: "Большое спасибо", emergency: false, tier: 2}
+  - {id: marhamat, text: "Не за что", emergency: false, tier: 2}
+  - {id: iltimos, text: "Пожалуйста", emergency: false, tier: 2}
+  - {id: yaxshi_dam, text: "Хорошего отдыха", emergency: false, tier: 2}
+  - {id: xayrli_tong, text: "Доброе утро", emergency: false, tier: 2}
+  - {id: xayrli_kun, text: "Добрый день", emergency: false, tier: 2}
+  - {id: xayrli_kech, text: "Добрый вечер", emergency: false, tier: 2}
+  - {id: xayrli_tun, text: "Спокойной ночи", emergency: false, tier: 2}
+  - {id: qalaysiz, text: "Как вы", emergency: false, tier: 2}
+  - {id: yaxshimisiz, text: "У вас всё хорошо", emergency: false, tier: 2}
+  - {id: tabriklayman, text: "Поздравляю", emergency: false, tier: 2}
+  - {id: omad, text: "Удачи", emergency: false, tier: 2}
+  - {id: tinch_qoying, text: "Оставьте меня в покое", emergency: false, tier: 2}
+  - {id: yonimda, text: "Останьтесь со мной", emergency: false, tier: 2}
+  - {id: ona, text: "Позовите мою маму", emergency: false, tier: 2}
+  - {id: ota, text: "Позовите моего отца", emergency: false, tier: 2}
+  - {id: turmush, text: "Позовите мужа или жену", emergency: false, tier: 2}
+  - {id: farzand, text: "Позовите моего ребёнка", emergency: false, tier: 2}
+  - {id: ogil, text: "Позовите моего сына", emergency: false, tier: 2}
+  - {id: qiz, text: "Позовите мою дочь", emergency: false, tier: 2}
+  - {id: aka, text: "Позовите моего брата", emergency: false, tier: 2}
+  - {id: opa, text: "Позовите мою сестру", emergency: false, tier: 2}
+  - {id: dost, text: "Позовите моего друга", emergency: false, tier: 2}
+  - {id: mehmon, text: "Ко мне пришли гости", emergency: false, tier: 2}
+  - {id: kim_keldi, text: "Кто пришёл", emergency: false, tier: 2}
+  - {id: kirsin, text: "Пусть войдёт", emergency: false, tier: 2}
+  - {id: kirmasin, text: "Пусть пока не входит", emergency: false, tier: 2}
+  - {id: qongiroq, text: "Позвоните", emergency: false, tier: 2}
+  - {id: uyga_qongiroq, text: "Позвоните домой", emergency: false, tier: 2}
+  - {id: xabar, text: "Отправьте сообщение", emergency: false, tier: 2}
+  - {id: bolalar, text: "Как дети", emergency: false, tier: 2}
+  - {id: uydagilar, text: "Дома всё хорошо", emergency: false, tier: 2}
+  - {id: salom_ayting, text: "Передайте им привет", emergency: false, tier: 2}
+  - {id: kutaman_sizni, text: "Я буду ждать вас", emergency: false, tier: 2}
+  - {id: ha_albatta, text: "Да, конечно", emergency: false, tier: 2}
+  - {id: kerakmas_yoq, text: "Нет, не нужно", emergency: false, tier: 2}
+  - {id: bilmayman, text: "Я не знаю", emergency: false, tier: 2}
+  - {id: bilaman, text: "Я знаю", emergency: false, tier: 2}
+  - {id: tushundim, text: "Я понял", emergency: false, tier: 2}
+  - {id: roziman, text: "Я согласен", emergency: false, tier: 2}
+  - {id: rozi_emas, text: "Я не согласен", emergency: false, tier: 2}
+  - {id: balki, text: "Может быть", emergency: false, tier: 2}
+  - {id: togri, text: "Правильно", emergency: false, tier: 2}
+  - {id: notogri, text: "Неправильно", emergency: false, tier: 2}
+  - {id: kerak, text: "Нужно", emergency: false, tier: 2}
+  - {id: kerak_emas, text: "Не нужно", emergency: false, tier: 2}
+  - {id: yana, text: "Ещё, пожалуйста", emergency: false, tier: 2}
+  - {id: yetarli, text: "Достаточно", emergency: false, tier: 2}
+  - {id: toxtang, text: "Остановитесь", emergency: false, tier: 2}
+  - {id: davom, text: "Продолжайте", emergency: false, tier: 2}
+  - {id: keyinroq, text: "Позже", emergency: false, tier: 2}
+  - {id: hozir, text: "Сейчас", emergency: false, tier: 2}
+  - {id: tezroq, text: "Быстрее", emergency: false, tier: 2}
+  - {id: sekinroq, text: "Медленнее", emergency: false, tier: 2}
+  - {id: kutaman, text: "Я подожду", emergency: false, tier: 2}
+  - {id: eshitmadim, text: "Я не расслышал", emergency: false, tier: 2}
+  - {id: korinmayapti, text: "Не видно", emergency: false, tier: 2}
+  - {id: gapira_olmayman, text: "Я не могу говорить", emergency: false, tier: 2}
+  - {id: labimga_qarang, text: "Смотрите на мои губы", emergency: false, tier: 2}
+  - {id: harfma_harf, text: "Я скажу по буквам", emergency: false, tier: 2}
+  - {id: boshqa_soz, text: "Другое слово", emergency: false, tier: 2}
+  - {id: bu_emas, text: "Нет, не это", emergency: false, tier: 2}
+  - {id: ha_shu, text: "Да, это", emergency: false, tier: 2}
+  - {id: muhim, text: "Это важно", emergency: false, tier: 2}
+  - {id: shoshilinch, text: "Это срочно", emergency: true, tier: 2}
+  - {id: savolim, text: "У меня есть вопрос", emergency: false, tier: 2}
+  - {id: aytmoqchiman, text: "Я хочу кое-что сказать", emergency: false, tier: 2}
+  - {id: oylab_koray, text: "Дайте подумать", emergency: false, tier: 2}
+  - {id: joyida, text: "Всё в порядке", emergency: false, tier: 2}
+  - {id: bugun, text: "Сегодня", emergency: false, tier: 2}
+  - {id: ertaga, text: "Завтра", emergency: false, tier: 2}
+  - {id: kecha, text: "Вчера", emergency: false, tier: 2}
+  - {id: ertalab, text: "Утром", emergency: false, tier: 2}
+  - {id: kechqurun, text: "Вечером", emergency: false, tier: 2}
+  - {id: tunda, text: "Ночью", emergency: false, tier: 2}
+  - {id: bir, text: "Один", emergency: false, tier: 2}
+  - {id: ikki, text: "Два", emergency: false, tier: 2}
+  - {id: uch, text: "Три", emergency: false, tier: 2}
+  - {id: tort, text: "Четыре", emergency: false, tier: 2}
+  - {id: besh, text: "Пять", emergency: false, tier: 2}
+  - {id: olti, text: "Шесть", emergency: false, tier: 2}
+  - {id: yetti, text: "Семь", emergency: false, tier: 2}
+  - {id: sakkiz, text: "Восемь", emergency: false, tier: 2}
+  - {id: toqqiz, text: "Девять", emergency: false, tier: 2}
+  - {id: on, text: "Десять", emergency: false, tier: 2}
+  - {id: besh_daqiqa, text: "Пять минут", emergency: false, tier: 2}
+  - {id: bir_soat, text: "Один час", emergency: false, tier: 2}
+  - {id: qanday_kun, text: "Какой сегодня день", emergency: false, tier: 2}
+  - {id: sana, text: "Какое сегодня число", emergency: false, tier: 2}
+  - {id: qachon, text: "Когда", emergency: false, tier: 2}
+  - {id: uzoq, text: "Долго", emergency: false, tier: 2}
+  - {id: tez_orada, text: "Скоро", emergency: false, tier: 2}
+  - {id: har_kuni, text: "Каждый день", emergency: false, tier: 2}
+  - {id: hech_qachon, text: "Никогда", emergency: false, tier: 2}
+  - {id: tv_yoq, text: "Включите телевизор", emergency: false, tier: 2}
+  - {id: tv_ochir, text: "Выключите телевизор", emergency: false, tier: 2}
+  - {id: ovoz_past, text: "Сделайте тише", emergency: false, tier: 2}
+  - {id: ovoz_baland, text: "Сделайте громче", emergency: false, tier: 2}
+  - {id: chiroq_yoq, text: "Включите свет", emergency: false, tier: 2}
+  - {id: deraza_yop, text: "Закройте окно", emergency: false, tier: 2}
+  - {id: eshik_och, text: "Откройте дверь", emergency: false, tier: 2}
+  - {id: eshik_yop, text: "Закройте дверь", emergency: false, tier: 2}
+  - {id: parda_yop, text: "Задёрните шторы", emergency: false, tier: 2}
+  - {id: parda_och, text: "Откройте шторы", emergency: false, tier: 2}
+  - {id: konditsioner, text: "Включите кондиционер", emergency: false, tier: 2}
+  - {id: isitgich, text: "Включите обогреватель", emergency: false, tier: 2}
+  - {id: shovqin, text: "Очень шумно", emergency: false, tier: 2}
+  - {id: jimjit, text: "Нужна тишина", emergency: false, tier: 2}
+  - {id: musiqa, text: "Включите музыку", emergency: false, tier: 2}
+  - {id: quron, text: "Включите Коран", emergency: false, tier: 2}
+  - {id: namoz, text: "Я хочу помолиться", emergency: false, tier: 2}
+  - {id: kitob, text: "Почитайте мне книгу", emergency: false, tier: 2}
+  - {id: yangilik, text: "Расскажите новости", emergency: false, tier: 2}
+  - {id: zaryad, text: "Поставьте телефон на зарядку", emergency: false, tier: 2}
+  - {id: tashqari, text: "Хочу выйти на улицу", emergency: false, tier: 2}
+  - {id: aravacha, text: "Посадите меня в коляску", emergency: false, tier: 2}
+  - {id: hovli, text: "Выведите меня во двор", emergency: false, tier: 2}
+  - {id: uyga, text: "Я хочу домой", emergency: false, tier: 2}
+  - {id: shamollat, text: "Проветрите комнату", emergency: false, tier: 2}
+  - {id: nima, text: "Что", emergency: false, tier: 2}
+  - {id: kim, text: "Кто", emergency: false, tier: 2}
+  - {id: qayerda, text: "Где", emergency: false, tier: 2}
+  - {id: nega, text: "Почему", emergency: false, tier: 2}
+  - {id: qanday, text: "Как", emergency: false, tier: 2}
+  - {id: qancha, text: "Сколько", emergency: false, tier: 2}
+  - {id: nima_boldi, text: "Что случилось", emergency: false, tier: 2}
+  - {id: qayerdaman, text: "Где я", emergency: false, tier: 2}
+  - {id: ahvolim, text: "Как моё состояние", emergency: false, tier: 2}
+  - {id: nima_qilyapsiz, text: "Что вы делаете", emergency: false, tier: 2}
+  - {id: ismingiz, text: "Как вас зовут", emergency: false, tier: 2}
+  - {id: mening_ismim, text: "Меня зовут", emergency: false, tier: 2}
+  - {id: narxi, text: "Сколько это стоит", emergency: false, tier: 2}
+  - {id: raqamingiz, text: "Какой у вас номер телефона", emergency: false, tier: 2}
+  - {id: kim_shifokor, text: "Кто мой врач", emergency: false, tier: 2}
+  - {id: qanday_dori, text: "Что это за лекарство", emergency: false, tier: 2}
+  - {id: qancha_qoldi, text: "Сколько осталось", emergency: false, tier: 2}
+  - {id: mumkinmi, text: "Можно", emergency: false, tier: 2}
+  - {id: yordam_kerakmi, text: "Нужна помощь", emergency: false, tier: 2}
+  - {id: qaytasizmi, text: "Вы вернётесь", emergency: false, tier: 2}
+  - {id: koz_ogriq, text: "У меня болят глаза", emergency: false, tier: 2}
+  - {id: chuqur_nafas, text: "Дайте глубоко вздохнуть", emergency: false, tier: 2}
+  - {id: yotolmayman, text: "Не могу лежать", emergency: false, tier: 2}
+  - {id: qimirlay_olmayman, text: "Не могу пошевелиться", emergency: true, tier: 2}
+  - {id: qol_uvushdi, text: "Рука онемела", emergency: false, tier: 2}
+  - {id: oyoq_uvushdi, text: "Нога онемела", emergency: false, tier: 2}
+  - {id: shishdi, text: "Опухло", emergency: false, tier: 2}
+  - {id: ogiz_quruq, text: "У меня сухо во рту", emergency: false, tier: 2}
+  - {id: lab_quruq, text: "Губы пересохли", emergency: false, tier: 2}
+  - {id: krem, text: "Нанесите крем", emergency: false, tier: 2}
+  - {id: massaj, text: "Сделайте массаж", emergency: false, tier: 2}
+  - {id: grelka, text: "Дайте грелку", emergency: false, tier: 2}
+  - {id: muz, text: "Приложите лёд", emergency: false, tier: 2}
+  - {id: kok_choy, text: "Дайте зелёный чай", emergency: false, tier: 2}
+  - {id: asal, text: "Дайте мёд", emergency: false, tier: 2}
+  - {id: dush, text: "Хочу принять душ", emergency: false, tier: 2}
+  - {id: soqol, text: "Побрейте меня", emergency: false, tier: 2}
+  - {id: tirnoq, text: "Подстригите ногти", emergency: false, tier: 2}
+  - {id: tagliq, text: "Смените подгузник", emergency: false, tier: 2}
+  - {id: utka, text: "Дайте судно", emergency: false, tier: 2}

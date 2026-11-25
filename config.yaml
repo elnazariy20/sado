@@ -9,6 +9,21 @@ camera:
 
 model:
   face_landmarker: models/face_landmarker.task
+  save_roi: true           # og'iz tasvirlarini (88x88, shifrlangan) bazaga saqlash — v1 neyron tarmoq uchun
+
+display:
+  max_width: 720           # ekranga chiqariladigan kadr kengligi (kichikroq = tezroq)
+
+enroll:
+  repeats: 10              # har ibora necha marta takrorlanadi
+  stage1_count: 30         # 1-bosqich: asosiy iboralar
+  # 2-bosqich: phrases/*.yaml dagi barcha iboralar (300 ta)
+
+llm:
+  enabled: true
+  model: "qwen3.5:4b"      # Ollama (lokal, 127.0.0.1). Boshqa: qwen3.5:8b va h.k.
+  pause_s: 2.5             # gap rejimida shu qadar jimlikdan keyin gap yakunlanadi
+  timeout_s: 25
 
 vad:                       # Vizual VAD: gap boshi va oxirini og'iz harakatidan topish
   on_threshold: 0.055      # faollik shundan oshsa -> gap boshlandi
@@ -24,8 +39,9 @@ recognizer:
   resample_len: 16         # tezkor filtr uchun vektor uzunligi
   band_ratio: 0.35         # DTW Sakoe-Chiba oynasi (uzunlikka nisbatan)
   auto_margin: 0.18        # margin shundan katta bo'lsa -> darhol ovoz
-  reject_distance: 2.6     # eng yaxshi masofa shundan katta bo'lsa -> "Tushunmadim"
-  max_templates: 10        # har ibora uchun saqlanadigan namunalar
+  reject_distance: auto    # "auto" = shu mijoz namunalaridan hisoblanadi, yoki son
+  reject_factor: 2.0       # auto: chegara = factor x (odatiy namunalararo masofa medianasi)
+  max_templates: 20        # har ibora uchun saqlanadigan namunalar (10 kalibrovka + o'rganilganlar)
 
 security:
   offline: true            # ishlash paytida internetga chiqishni bloklash

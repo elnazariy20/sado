@@ -19,8 +19,9 @@ from .. import __version__
 from ..config import LANG_NAMES, ROOT, load_config, load_phrases, phrase_map
 from ..profile import LockedError, PinError, Profile, import_profile, list_profiles
 from ..recognizer import DTWRecognizer, leave_one_out
+from .. import llm as L
 from .. import voice as V
-from .worker import Worker
+from .worker import RecognizerThread, Worker
 
 ICON = ROOT / "assets" / "sado.ico"
 
@@ -173,6 +174,9 @@ class LoginDialog(QDialog):
 # ---------------------------------------------------------------- Asosiy oyna
 class Bus(QObject):
     tts_done = Signal(str, str, bool)   # lang, pid, ok
+    llm_done = Signal(object, object)   # natija dict, slotlar
+    llm_status = Signal(bool)
+    measured = Signal(object)
 
 
 class MainWindow(QMainWindow):
@@ -187,6 +191,15 @@ class MainWindow(QMainWindow):
         self.recorder = V.Recorder()
         self.bus = Bus()
         self.bus.tts_done.connect(self._tts_done)
+        self.bus.llm_done.connect(self._llm_done)
+        self.bus.llm_status.connect(self._llm_status)
+        self.bus.measured.connect(self._measured)
+        self.slots: list[list[str]] = []      # gap rejimi: har bo'lak uchun top-3 ibora id
+        self.slot_seqs: list = []
+        self.llm_ok = False
+        self.sentence_timer = QTimer(self)
+        self.sentence_timer.setSingleShot(True)
+        self.sentence_timer.timeout.connect(self.finish_sentence)
         self.mode = self.MODE_LIVE
         self.last_seq = None
         self.last_result = None
@@ -218,14 +231,32 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence(Qt.Key.Key_Space), self, activated=self.repeat_last)
         QShortcut(QKeySequence(Qt.Key.Key_Escape), self, activated=self.cancel_current)
 
+        self.rthread = RecognizerThread(self.rec)
+        self.rthread.done.connect(self._on_recognized)
+        self.rthread.start()
         self.worker = Worker(cfg)
         self.worker.frame.connect(self._on_frame)
+        self.worker.mouth.connect(self._on_mouth)
         self.worker.status.connect(self._on_status)
         self.worker.segment.connect(self._on_segment)
         self.worker.vad_start.connect(lambda: self.vad_lbl.setText("● gapiryapti…"))
         self.worker.error.connect(lambda m: QMessageBox.critical(self, "Kamera / model", m))
         self.worker.start()
         self._refresh_all()
+        threading.Thread(target=self._llm_probe, daemon=True).start()
+
+    def _llm_probe(self) -> None:
+        lc = self.cfg.get("llm", {})
+        ok = bool(lc.get("enabled")) and L.available(lc.get("model", ""))
+        self.bus.llm_status.emit(ok)
+        if ok:
+            L.warmup(lc["model"])   # modelni xotiraga oldindan yuklash
+
+    def _llm_status(self, ok: bool) -> None:
+        self.llm_ok = ok
+        self.sentence_cb.setEnabled(ok)
+        self.llm_lbl.setText(f"LLM: {self.cfg['llm']['model']} — "
+                             + ("tayyor (lokal Ollama)" if ok else "topilmadi (Ollama ishga tushmagan)"))
 
     # ---------------- kamera paneli
     def _build_camera_panel(self) -> QWidget:
@@ -248,6 +279,16 @@ class MainWindow(QMainWindow):
         row.addWidget(QLabel("harakat:"))
         row.addWidget(self.act_bar, 1)
         v.addLayout(row)
+        mrow = QHBoxLayout()
+        self.mouth_lbl = QLabel()
+        self.mouth_lbl.setFixedSize(256, 128)
+        self.mouth_lbl.setStyleSheet("background:#111827;border-radius:6px;")
+        mrow.addWidget(self.mouth_lbl)
+        mtxt = QLabel("Og'iz piksel matritsasi (64×32, tekislangan).\n"
+                      "Har kadr: 40 lab nuqtasi (x,y,z), 12 o'lchov,\n28 ifoda, 59 DCT = 219 son.")
+        mtxt.setObjectName("muted")
+        mrow.addWidget(mtxt, 1)
+        v.addLayout(mrow)
         self.warn_lbl = QLabel("")
         self.warn_lbl.setObjectName("warn")
         v.addWidget(self.warn_lbl)
@@ -307,6 +348,30 @@ class MainWindow(QMainWindow):
         row2.addWidget(self.learn_cb)
         v.addLayout(row2)
 
+        g = QGroupBox("Gap rejimi — bir nechta bo'lakni ketma-ket ayting, LLM to'g'ri gap tuzadi")
+        gl = QVBoxLayout(g)
+        r3 = QHBoxLayout()
+        self.sentence_cb = QCheckBox("Yoqish")
+        self.sentence_cb.setEnabled(False)
+        self.sentence_cb.toggled.connect(lambda on: self.clear_sentence())
+        b_fin = QPushButton("Gapni yakunlash")
+        b_fin.clicked.connect(self.finish_sentence)
+        b_clr = QPushButton("Tozalash")
+        b_clr.clicked.connect(self.clear_sentence)
+        r3.addWidget(self.sentence_cb)
+        r3.addStretch()
+        r3.addWidget(b_fin)
+        r3.addWidget(b_clr)
+        gl.addLayout(r3)
+        self.slots_lbl = QLabel("")
+        self.slots_lbl.setWordWrap(True)
+        self.slots_lbl.setStyleSheet("font-size:16px;")
+        gl.addWidget(self.slots_lbl)
+        self.llm_lbl = QLabel("LLM: tekshirilmoqda…")
+        self.llm_lbl.setObjectName("muted")
+        gl.addWidget(self.llm_lbl)
+        v.addWidget(g)
+
         self.emg_box = QGroupBox("Shoshilinch iboralar (bosilsa darhol aytiladi)")
         self.emg_grid = QGridLayout(self.emg_box)
         v.addWidget(self.emg_box)
@@ -345,26 +410,44 @@ class MainWindow(QMainWindow):
         self.enroll_prog = QLabel("")
         v.addWidget(self.enroll_prog)
 
-        row = QHBoxLayout()
-        row.addWidget(QLabel("Har ibora uchun takror:"))
+        self.stage_prog = QProgressBar()
+        self.stage_prog.setFormat("%v / %m takror  (%p%)")
+        v.addWidget(self.stage_prog)
+
+        row0 = QHBoxLayout()
+        row0.addWidget(QLabel("Bosqich:"))
+        self.stage_cb = QComboBox()
+        n1 = int(self.cfg.get("enroll", {}).get("stage1_count", 30))
+        self.stage_cb.addItem(f"1-bosqich: {n1} ta asosiy ibora", 1)
+        self.stage_cb.addItem(f"2-bosqich: barcha {len(load_phrases('uz'))} ta ibora", 2)
+        self.stage_cb.currentIndexChanged.connect(lambda _: self._refresh_enroll())
+        row0.addWidget(self.stage_cb)
+        row0.addSpacing(16)
+        row0.addWidget(QLabel("Har ibora necha marta:"))
         self.rep_spin = QSpinBox()
-        self.rep_spin.setRange(2, 10)
-        self.rep_spin.setValue(5)
-        row.addWidget(self.rep_spin)
-        b_all = QPushButton("Yetishmaganlarini ketma-ket")
+        self.rep_spin.setRange(3, 20)
+        self.rep_spin.setValue(int(self.cfg.get("enroll", {}).get("repeats", 10)))
+        self.rep_spin.valueChanged.connect(lambda _: self._refresh_enroll())
+        row0.addWidget(self.rep_spin)
+        row0.addStretch()
+        v.addLayout(row0)
+
+        row = QHBoxLayout()
+        b_all = QPushButton("Bosqichni boshlash / davom ettirish")
         b_all.setObjectName("primary")
         b_all.clicked.connect(self.enroll_missing)
         b_sel = QPushButton("Tanlanganni yozish")
         b_sel.clicked.connect(self.enroll_selected)
+        b_undo = QPushButton("Oxirgisini bekor qilish")
+        b_undo.clicked.connect(self.enroll_undo)
         b_skip = QPushButton("O'tkazib yuborish")
         b_skip.clicked.connect(self.enroll_skip)
         b_stop = QPushButton("To'xtatish")
         b_stop.clicked.connect(self.enroll_stop)
         b_del = QPushButton("Namunalarni o'chirish")
         b_del.clicked.connect(self.enroll_delete)
-        for b in (b_all, b_sel, b_skip, b_stop, b_del):
+        for b in (b_all, b_sel, b_undo, b_skip, b_stop, b_del):
             row.addWidget(b)
-        row.insertStretch(2)
         v.addLayout(row)
 
         self.enroll_tbl = QTableWidget(0, 3)
@@ -438,17 +521,35 @@ class MainWindow(QMainWindow):
         self.sp_margin.setSingleStep(0.02)
         self.sp_margin.setValue(rc["auto_margin"])
         self.sp_reject = QDoubleSpinBox()
-        self.sp_reject.setRange(0.1, 20.0)
+        self.sp_reject.setRange(1.0, 5.0)
         self.sp_reject.setSingleStep(0.1)
-        self.sp_reject.setValue(rc["reject_distance"])
+        self.sp_reject.setValue(float(rc.get("reject_factor", 2.0)))
         self.sp_margin.valueChanged.connect(lambda x: rc.__setitem__("auto_margin", x))
-        self.sp_reject.valueChanged.connect(lambda x: rc.__setitem__("reject_distance", x))
+        self.sp_reject.valueChanged.connect(self._set_reject)
         f.addRow("Avtomatik aytish uchun margin ≥", self.sp_margin)
-        f.addRow("“Tushunmadim” chegarasi (masofa) >", self.sp_reject)
+        f.addRow("“Tushunmadim” chegarasi (odatiy farqdan necha baravar) >", self.sp_reject)
         hint = QLabel("Margin katta = kamroq xato, lekin ko'proq tasdiqlash so'raladi.")
         hint.setObjectName("muted")
         f.addRow(hint)
         v.addWidget(g2)
+
+        g4 = QGroupBox("Ma'lumotlar bazasi (samples.db, har qator AES-256-GCM)")
+        g4l = QVBoxLayout(g4)
+        self.db_lbl = QLabel("")
+        g4l.addWidget(self.db_lbl)
+        v.addWidget(g4)
+
+        g5 = QGroupBox("Ishlatilayotgan modellar (hammasi shu kompyuterda)")
+        g5l = QVBoxLayout(g5)
+        models_txt = "\n".join([
+            "1. MediaPipe Face Landmarker (Google, float16, 3,7 MB) — 478 yuz nuqtasi + 52 ifoda",
+            "2. O'z matematik modelimiz: 219 o'lchamli xususiyat + piksel DCT + DTW (neyron tarmoqsiz)",
+            f"3. LLM: {self.cfg['llm']['model']} (Ollama, lokal) — bo'laklardan to'g'ri gap tuzadi",
+            "4. Ovoz: mijozning o'z yozuvlari; ru/en uchun Windows oflayn TTS",
+            "Keyingi (v1): Auto-AVSR lab o'qish enkoderi — bazadagi og'iz tasvirlarida moslashtiriladi",
+        ])
+        g5l.addWidget(QLabel(models_txt))
+        v.addWidget(g5)
 
         g3 = QGroupBox("Profil")
         h = QHBoxLayout(g3)
@@ -469,15 +570,22 @@ class MainWindow(QMainWindow):
     # ================================================================ hodisalar
     def _on_frame(self, img: QImage) -> None:
         pm = QPixmap.fromImage(img).scaled(self.video.size(), Qt.AspectRatioMode.KeepAspectRatio,
-                                           Qt.TransformationMode.SmoothTransformation)
+                                           Qt.TransformationMode.FastTransformation)
         self.video.setPixmap(pm)
+        self.worker.ui_busy = False
+
+    def _on_mouth(self, img: QImage) -> None:
+        self.mouth_lbl.setPixmap(QPixmap.fromImage(img))
 
     def _on_status(self, s: dict) -> None:
-        self.fps_lbl.setText(f"FPS {s['fps']:.0f}")
+        self.fps_lbl.setText(f"FPS {s['fps']:.0f} · {s['proc_ms']:.0f} ms")
         self.act_bar.setValue(int(min(1.0, s["activity"] / 0.15) * 100))
         if not s["active"]:
             self.vad_lbl.setText("○ jim")
-        self.warn_lbl.setText("  ·  ".join(s["warnings"]))
+        w = list(s["warnings"])
+        if 0 < s["fps"] < 20:
+            w.append(f"Kamera {s['fps']:.0f} kadr/s — xonani yoritsangiz 30 kadr/s bo'ladi, aniqlik oshadi")
+        self.warn_lbl.setText("  ·  ".join(w))
 
     def _tab_changed(self, idx: int) -> None:
         if idx == 0:
@@ -496,20 +604,32 @@ class MainWindow(QMainWindow):
         pre = self.speak_lang + ":"
         return {k[len(pre):]: v for k, v in self.p.templates.items() if k.startswith(pre)}
 
-    def _on_segment(self, seq, t_end: float) -> None:
+    def _on_segment(self, seq, rois, t_end: float) -> None:
         self.vad_lbl.setText("○ jim")
         if self.mode == self.MODE_ENROLL:
-            self._enroll_add(seq)
+            self._enroll_add(seq, rois)
         elif self.mode == self.MODE_LIVE:
-            self._recognize(seq, t_end)
+            tmpl = self._templates_for_lang()
+            if not tmpl:
+                self.result_lbl.setText("Avval “Kalibrovka” bo'limida iboralarni yozing")
+                return
+            self.vad_lbl.setText("◌ tanilmoqda…")
+            # ro'yxatlar nusxasi: fon oqimi ishlayotganda asosiy oqim ularni o'zgartirishi mumkin
+            self.rthread.submit(seq, {k: list(v) for k, v in tmpl.items()}, t_end)
+
+    def _on_recognized(self, r, seq, t_end: float) -> None:
+        self.vad_lbl.setText("○ jim")
+        if self.mode != self.MODE_LIVE:
+            return
+        if self.sentence_cb.isChecked() and r.candidates and r.decision != "reject":
+            self._add_slot(r, seq)
+            return
+        self._show_result(r, seq, t_end)
 
     # ================================================================ jonli rejim
-    def _recognize(self, seq, t_end: float) -> None:
-        tmpl = self._templates_for_lang()
-        if not tmpl:
-            self.result_lbl.setText("Avval “Kalibrovka” bo'limida iboralarni yozing")
+    def _show_result(self, r, seq, t_end: float) -> None:
+        if r.decision == "empty":
             return
-        r = self.rec.recognize(seq, tmpl)
         self.last_seq = seq
         self.last_result = r
         pm = phrase_map(self.speak_lang)
@@ -531,7 +651,7 @@ class MainWindow(QMainWindow):
         total = (time.monotonic() - t_end) * 1000
         self.metrics_lbl.setText(
             f"qaror: {r.decision}  ·  margin {r.margin:.2f}  ·  eng yaqin masofa "
-            f"{r.candidates[0].distance:.2f}  ·  DTW {r.ms:.0f} ms  ·  gap tugaganidan javobgacha "
+            f"{r.candidates[0].distance:.2f} (chegara {self.rec.reject:.2f})  ·  DTW {r.ms:.0f} ms  ·  gap tugaganidan javobgacha "
             f"{total + self.cfg['vad']['end_silence_s'] * 1000:.0f} ms")
 
     def choose(self, i: int) -> None:
@@ -557,7 +677,7 @@ class MainWindow(QMainWindow):
             self.sub_lbl.setText(self.sub_lbl.text() + "  [bu ibora uchun ovoz yozilmagan]")
         self.p.audit("ibora aytildi")  # matn yozilmaydi
         if confirmed and self.learn_cb.isChecked() and self.last_seq is not None:
-            self.p.add_template(key(self.speak_lang, pid), self.last_seq)
+            self.p.add_template(key(self.speak_lang, pid), self.last_seq, src="learn")
             self.last_seq = None
             self._refresh_enroll()
 
@@ -567,7 +687,94 @@ class MainWindow(QMainWindow):
             if wav:
                 self.player.play(wav)
 
+    def _set_reject(self, x: float) -> None:
+        self.cfg["recognizer"]["reject_factor"] = x
+        self.rec._cache_key = None   # keyingi tanishda chegara qayta hisoblanadi
+
+    def _refresh_db(self) -> None:
+        d = self.p.db_stats()
+        self.db_lbl.setText(f"{d['samples']} ta namuna · {d['frames']} kadr · "
+                            f"og'iz tasviri bilan: {d['with_roi']} · {d['mb']:.1f} MB")
+
+    # ================================================================ gap rejimi (LLM)
+    def _add_slot(self, r, seq) -> None:
+        self.slots.append([c.phrase_id for c in r.candidates[:3]])
+        self.slot_seqs.append(seq)
+        pm = phrase_map(self.speak_lang)
+        parts = []
+        for i, s in enumerate(self.slots, 1):
+            opts = " / ".join(pm[x].text if x in pm else x for x in s)
+            parts.append(f"<b>{i}.</b> {opts}")
+        self.slots_lbl.setText("<br>".join(parts))
+        self.result_lbl.setText("…")
+        self.sentence_timer.start(int(float(self.cfg["llm"].get("pause_s", 2.5)) * 1000))
+
+    def clear_sentence(self) -> None:
+        self.slots, self.slot_seqs = [], []
+        self.slots_lbl.setText("")
+        self.sentence_timer.stop()
+
+    def finish_sentence(self) -> None:
+        self.sentence_timer.stop()
+        if not self.slots:
+            return
+        pm = phrase_map(self.speak_lang)
+        slots = [[(x, pm[x].text) for x in s if x in pm] for s in self.slots]
+        if len(slots) == 1:   # bitta bo'lak — LLM shart emas
+            self._llm_done({"choice": [0], "text": slots[0][0][1], "voice_text": "", "llm": False}, slots)
+            return
+        self.result_lbl.setText("LLM gap tuzmoqda…")
+        lc, sl, vl = self.cfg["llm"], self.speak_lang, self.voice_lang
+        t0 = time.monotonic()
+
+        def job():
+            res = L.build_sentence(lc["model"], slots, sl, vl, float(lc.get("timeout_s", 25)))
+            res["ms"] = (time.monotonic() - t0) * 1000
+            self.bus.llm_done.emit(res, slots)
+        threading.Thread(target=job, daemon=True).start()
+
+    def _llm_done(self, res: dict, slots) -> None:
+        text = res["text"]
+        self.result_lbl.setText(text)
+        vt = res.get("voice_text") or ""
+        self.sub_lbl.setText((f"({LANG_NAMES[self.voice_lang]}: {vt})  " if vt else "")
+                             + (f"LLM {res.get('ms', 0):.0f} ms" if res.get("llm") else ""))
+        chosen = [s[c][0] for s, c in zip(slots, res["choice"]) if s]
+        # Ovoz: tayyor yozuvlar ketma-ket; yo'q bo'lsa (ru/en) Windows ovozi butun gapni o'qiydi
+        wavs = [self.p.load_voice(self.voice_lang, pid) for pid in chosen]
+        if wavs and all(wavs):
+            self._play_sequence(wavs)
+        elif V.sapi_available(self.voice_lang):
+            say = vt or text
+            threading.Thread(target=lambda: self.player.play(V.sapi_tts(say, self.voice_lang)),
+                             daemon=True).start()
+        else:
+            self.player.beep()
+        if self.learn_cb.isChecked():
+            for pid, seq in zip(chosen, self.slot_seqs):
+                self.p.add_template(key(self.speak_lang, pid), seq, src="learn")
+        self.p.audit("gap aytildi")
+        self.clear_sentence()
+
+    def _play_sequence(self, wavs: list[bytes]) -> None:
+        import io
+        import numpy as np
+        import soundfile as sf
+        parts, sr0 = [], None
+        for w in wavs:
+            a, sr = sf.read(io.BytesIO(w), dtype="float32")
+            if a.ndim > 1:
+                a = a.mean(1)
+            if sr0 is None:
+                sr0 = sr
+            elif sr != sr0:   # oddiy chiziqli qayta namunalash
+                a = np.interp(np.linspace(0, len(a), int(len(a) * sr0 / sr), endpoint=False),
+                              np.arange(len(a)), a).astype(np.float32)
+            parts += [a, np.zeros(int(0.12 * sr0), np.float32)]
+        self.player.play(V.to_wav_bytes(np.concatenate(parts), sr0))
+
     def cancel_current(self) -> None:
+        self.clear_sentence()
         for b in self.cand_btns:
             b.setVisible(False)
         self.last_seq = None
@@ -575,8 +782,14 @@ class MainWindow(QMainWindow):
         self.sub_lbl.setText("")
 
     # ================================================================ kalibrovka
+    def _stage_phrases(self):
+        allp = load_phrases(self.speak_lang)
+        if self.stage_cb.currentData() == 1:
+            return allp[: int(self.cfg.get("enroll", {}).get("stage1_count", 30))]
+        return allp
+
     def _phrases_ids(self) -> list[str]:
-        return [p.id for p in load_phrases(self.speak_lang)]
+        return [p.id for p in self._stage_phrases()]
 
     def enroll_missing(self) -> None:
         n = self.rep_spin.value()
@@ -619,11 +832,12 @@ class MainWindow(QMainWindow):
         self.enroll_prog.setText(f"{self.enroll_done + 1} / {self.enroll_target}   ·   "
                                  f"navbatda yana {len(self.enroll_queue) - 1} ta ibora")
 
-    def _enroll_add(self, seq) -> None:
+    def _enroll_add(self, seq, rois=None) -> None:
         if not self.enroll_queue:
             return
         pid = self.enroll_queue[0]
-        self.p.add_template(key(self.speak_lang, pid), seq)
+        self.p.add_template(key(self.speak_lang, pid), seq, roi=rois, src="enroll")
+        self.last_enroll_key = key(self.speak_lang, pid)
         self.player.beep()
         self.enroll_done += 1
         self._refresh_enroll()
@@ -632,6 +846,14 @@ class MainWindow(QMainWindow):
             self._enroll_next_prompt()
         else:
             self._show_prompt()
+
+    def enroll_undo(self) -> None:
+        k = getattr(self, "last_enroll_key", None)
+        if k and self.p.undo_last(k):
+            if self.enroll_queue and k == key(self.speak_lang, self.enroll_queue[0]) and self.enroll_done > 0:
+                self.enroll_done -= 1
+                self._show_prompt()
+            self._refresh_enroll()
 
     def enroll_skip(self) -> None:
         if self.enroll_queue:
@@ -652,8 +874,7 @@ class MainWindow(QMainWindow):
                 != QMessageBox.StandardButton.Yes:
             return
         for r in rows:
-            self.p.templates.pop(key(self.speak_lang, self.enroll_tbl.item(r, 2).text()), None)
-        self.p.save_templates()
+            self.p.remove_templates(key(self.speak_lang, self.enroll_tbl.item(r, 2).text()))
         self._refresh_enroll()
 
     # ================================================================ ovoz banki
@@ -746,14 +967,18 @@ class MainWindow(QMainWindow):
         if sum(len(v) for v in tm.values()) < 4:
             self.acc_lbl.setText("Kamida 2 ta iboraga 2 tadan namuna kerak")
             return
-        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
-        try:
-            r = leave_one_out(tm, self.cfg["recognizer"])
-        finally:
-            QApplication.restoreOverrideCursor()
-        self.acc_lbl.setText(f"{LANG_NAMES[self.speak_lang]}: {len(tm)} ibora, {r['n']} namuna\n"
+        self.acc_lbl.setText("O'lchanmoqda… (bir necha soniya)")
+        cfg = self.cfg["recognizer"]
+        snap = {k: list(v) for k, v in tm.items()}
+        threading.Thread(target=lambda: self.bus.measured.emit((len(snap), leave_one_out(snap, cfg))),
+                         daemon=True).start()
+
+    def _measured(self, data) -> None:
+        n_ph, r = data
+        self.acc_lbl.setText(f"{LANG_NAMES[self.speak_lang]}: {n_ph} ibora, {r['n']} ta tekshiruv\n"
                              f"Top-1 aniqlik: {r['top1'] * 100:.1f}%   ·   Top-3: {r['top3'] * 100:.1f}%\n"
                              f"O'rtacha tanish vaqti: {r['ms_avg']:.1f} ms")
+        self._refresh_db()
         self.p.audit("aniqlik o'lchandi")
 
     def export_profile(self) -> None:
@@ -766,6 +991,7 @@ class MainWindow(QMainWindow):
 
     # ================================================================ yangilash
     def _refresh_all(self) -> None:
+        self._refresh_db()
         self._fill_emergency()
         self._refresh_enroll()
         idx = self.vb_lang.findData(self.voice_lang)
@@ -774,17 +1000,24 @@ class MainWindow(QMainWindow):
         self._refresh_voice()
 
     def _refresh_enroll(self) -> None:
-        phs = load_phrases(self.speak_lang)
+        phs = self._stage_phrases()
+        need = self.rep_spin.value()
         sel = self.enroll_tbl.currentRow()
+        self.enroll_tbl.setUpdatesEnabled(False)
         self.enroll_tbl.setRowCount(len(phs))
+        done = 0
         for i, ph in enumerate(phs):
             n = len(self.p.templates.get(key(self.speak_lang, ph.id), []))
+            done += min(n, need)
             self.enroll_tbl.setItem(i, 0, QTableWidgetItem(("⚠ " if ph.emergency else "") + ph.text))
-            it = QTableWidgetItem(f"{n}" + (" ✓" if n >= 3 else ""))
+            it = QTableWidgetItem(f"{n} / {need}" + (" ✓" if n >= need else ""))
             self.enroll_tbl.setItem(i, 1, it)
             self.enroll_tbl.setItem(i, 2, QTableWidgetItem(ph.id))
+        self.enroll_tbl.setUpdatesEnabled(True)
         if 0 <= sel < len(phs):
             self.enroll_tbl.selectRow(sel)
+        self.stage_prog.setRange(0, max(1, len(phs) * need))
+        self.stage_prog.setValue(done)
 
     def _refresh_voice(self) -> None:
         lang = self.vb_lang.currentData()
@@ -805,7 +1038,9 @@ class MainWindow(QMainWindow):
         if self.recording_pid:
             self.recorder.stop()
         self.worker.stop()
+        self.rthread.stop()
         self.p.audit("profil yopildi")
+        self.p.close()
         super().closeEvent(e)
 
 

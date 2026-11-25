@@ -3,7 +3,7 @@
 profiles/<UUID>/
   profile.json        ochiq: id, taxallus, tillar, sana, versiya, scrypt tuzi (maxfiy emas)
   check.enc           PIN to'g'riligini tekshirish uchun
-  templates.enc       iboralar namunalari (npz)
+  samples.db          SQLite: har namuna = 1 qator, xususiyat matritsasi va og'iz tasvirlari shifrlangan
   voice/<til>/<id>.wav.enc
   audit.log           faqat amal va vaqt (gap matni yozilmaydi)
   lock.json           xato PIN urinishlari
@@ -14,6 +14,8 @@ from __future__ import annotations
 import io
 import json
 import os
+import sqlite3
+import threading
 import time
 import uuid
 import zipfile
@@ -140,38 +142,86 @@ class Profile:
         _audit_raw(self.dir, action)
 
     # ---------- namunalar ----------
+    # Namunalar SQLite bazada (samples.db): har namuna alohida qator, har qator alohida shifrlangan.
+    #   feat — (T, 219) xususiyat matritsasi;  roi — (T, 88, 88) og'iz tasvirlari (v1 o'qitish uchun)
+    def _db_open(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.dir / "samples.db", check_same_thread=False)
+        db.execute("""CREATE TABLE IF NOT EXISTS samples(
+            id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL, created TEXT NOT NULL,
+            frames INTEGER NOT NULL, ver INTEGER NOT NULL, src TEXT NOT NULL,
+            feat BLOB NOT NULL, roi BLOB)""")
+        db.execute("CREATE INDEX IF NOT EXISTS ix_key ON samples(key)")
+        db.commit()
+        return db
+
     def _load_templates(self) -> dict[str, list[np.ndarray]]:
-        f = self.dir / "templates.enc"
-        if not f.exists():
-            return {}
-        raw = decrypt(self._key, f.read_bytes(), b"templates")
-        z = np.load(io.BytesIO(raw), allow_pickle=False)
+        from .features import FEAT_DIM, FEAT_VERSION
+        self._db = self._db_open()
+        self._dblock = threading.Lock()
+        self._rowids: dict[str, list[int]] = {}
         out: dict[str, list[np.ndarray]] = {}
-        for k in z.files:  # kalit: "<ibora_id>__<n>"
-            pid, _ = k.rsplit("__", 1)
-            out.setdefault(pid, []).append(z[k])
+        for rid, k, blob in self._db.execute(
+                "SELECT id, key, feat FROM samples WHERE ver=? ORDER BY id", (FEAT_VERSION,)):
+            a = np.load(io.BytesIO(decrypt(self._key, blob, b"feat")), allow_pickle=False)
+            if a.ndim == 2 and a.shape[1] == FEAT_DIM:
+                out.setdefault(k, []).append(a)
+                self._rowids.setdefault(k, []).append(rid)
         return out
 
     def save_templates(self) -> None:
-        buf = io.BytesIO()
-        arrays = {f"{pid}__{i:03d}": a for pid, lst in self.templates.items()
-                  for i, a in enumerate(lst)}
-        np.savez_compressed(buf, **arrays)
-        _write_atomic(self.dir / "templates.enc", encrypt(self._key, buf.getvalue(), b"templates"))
+        """Eski API bilan moslik: bazada har qo'shish darhol saqlanadi."""
 
-    def add_template(self, phrase_id: str, seq: np.ndarray, save: bool = True) -> None:
-        lst = self.templates.setdefault(phrase_id, [])
-        lst.append(seq.astype(np.float32))
+    def add_template(self, key: str, seq: np.ndarray, roi: np.ndarray | None = None,
+                     src: str = "enroll") -> None:
+        from .features import FEAT_VERSION
+        seq = seq.astype(np.float32)
+        fb = io.BytesIO()
+        np.save(fb, seq)
+        roi_blob = None
+        if roi is not None:
+            rb = io.BytesIO()
+            np.savez_compressed(rb, roi=roi.astype(np.uint8))
+            roi_blob = encrypt(self._key, rb.getvalue(), b"roi")
+        with self._dblock:
+            cur = self._db.execute(
+                "INSERT INTO samples(key, created, frames, ver, src, feat, roi) VALUES(?,?,?,?,?,?,?)",
+                (key, datetime.now().isoformat(timespec="seconds"), len(seq), FEAT_VERSION, src,
+                 encrypt(self._key, fb.getvalue(), b"feat"), roi_blob))
+            self._db.commit()
+        self.templates.setdefault(key, []).append(seq)
+        self._rowids.setdefault(key, []).append(cur.lastrowid)
         mx = int(self.cfg["recognizer"]["max_templates"])
-        if len(lst) > mx:
-            del lst[0]  # eng eski namuna chiqariladi
-        if save:
-            self.save_templates()
+        while len(self.templates[key]) > mx:   # eng eski namuna chiqariladi
+            self.templates[key].pop(0)
+            self._delete_rows([self._rowids[key].pop(0)])
 
-    def remove_templates(self, phrase_id: str) -> None:
-        self.templates.pop(phrase_id, None)
-        self.save_templates()
+    def undo_last(self, key: str) -> bool:
+        if self._rowids.get(key):
+            self.templates[key].pop()
+            self._delete_rows([self._rowids[key].pop()])
+            return True
+        return False
+
+    def _delete_rows(self, ids: list[int]) -> None:
+        with self._dblock:
+            self._db.executemany("DELETE FROM samples WHERE id=?", [(i,) for i in ids])
+            self._db.commit()
+
+    def remove_templates(self, key: str) -> None:
+        self.templates.pop(key, None)
+        self._delete_rows(self._rowids.pop(key, []))
         self.audit("namunalar o'chirildi")
+
+    def db_stats(self) -> dict:
+        with self._dblock:
+            n, fr, roi = self._db.execute(
+                "SELECT COUNT(*), COALESCE(SUM(frames),0), COUNT(roi) FROM samples").fetchone()
+        size = (self.dir / "samples.db").stat().st_size
+        return {"samples": n, "frames": fr, "with_roi": roi, "mb": size / 1e6}
+
+    def close(self) -> None:
+        with self._dblock:
+            self._db.close()
 
     # ---------- ovoz ----------
     def voice_path(self, lang: str, phrase_id: str) -> Path:

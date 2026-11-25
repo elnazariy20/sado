@@ -9,8 +9,10 @@ flatbuffers==25.12.19
 fonttools==4.68.0
 iniconfig==2.3.1
 kiwisolver==1.5.1
+llvmlite==0.50.0
 matplotlib==3.11.2
 mediapipe==1.2.3
+numba==0.68.1
 numpy==2.4.6
 opencv-contrib-python==5.1.0.95
 opencv-python==5.1.0.95

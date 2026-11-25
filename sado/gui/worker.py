@@ -1,6 +1,12 @@
-"""Ishlov beruvchi oqim: kamera -> MediaPipe -> VAD. Interfeysga signal yuboradi."""
+"""Oqimlar:
+  1. Camera thread   — faqat eng oxirgi kadrni saqlaydi (eski kadrlar tashlanadi)
+  2. Worker (QThread) — MediaPipe + xususiyatlar + VAD; ekranga KICHRAYTIRILGAN kadr yuboradi
+  3. RecognizerThread — DTW tanish (og'ir hisob) — interfeys hech qachon kutmaydi
+Interfeys (asosiy oqim) faqat chizadi.
+"""
 from __future__ import annotations
 
+import queue
 import time
 
 import cv2
@@ -17,8 +23,9 @@ from ..vad import VisualVAD
 
 class Worker(QThread):
     frame = Signal(QImage)
-    status = Signal(dict)            # fps, activity, active, warnings, face
-    segment = Signal(object, float)  # (T,D) massiv, gap tugagan vaqt (monotonic)
+    mouth = Signal(QImage)           # og'iz piksel matritsasi (64x32, kattalashtirilgan)
+    status = Signal(dict)
+    segment = Signal(object, object, float)  # (T,D) xususiyatlar, (T,88,88) roi yoki None, vaqt
     vad_start = Signal()
     error = Signal(str)
 
@@ -26,7 +33,7 @@ class Worker(QThread):
         super().__init__()
         self.cfg = cfg
         self._run = True
-        self.paused_vad = False
+        self.ui_busy = False         # interfeys oldingi kadrni chizmagan bo'lsa yangisini yubormaymiz
 
     def stop(self) -> None:
         self._run = False
@@ -34,10 +41,12 @@ class Worker(QThread):
 
     def run(self) -> None:
         cam_cfg = self.cfg["camera"]
+        max_w = int(self.cfg.get("display", {}).get("max_width", 720))
+        save_roi = bool(self.cfg["model"].get("save_roi", True))
         try:
             model = ROOT / self.cfg["model"]["face_landmarker"]
             verify_model(model)
-            ext = LipExtractor(model)
+            ext = LipExtractor(model, want_roi=save_roi)
             cam = Camera(cam_cfg["index"], cam_cfg["width"], cam_cfg["height"],
                          cam_cfg["fps"], cam_cfg.get("mirror", True))
             cam.start()
@@ -47,23 +56,22 @@ class Worker(QThread):
         vad = VisualVAD(self.cfg["vad"], fps=float(cam_cfg["fps"]))
         seq = -1
         t_start = time.monotonic()
-        fps_t, fps_n, fps = time.monotonic(), 0, 0.0
+        fps_t, fps_n, fps, proc_ms = time.monotonic(), 0, 0.0, 0.0
+        last_status = 0.0
         try:
             while self._run:
                 seq, ts, frame = cam.read(seq)
                 if frame is None:
                     continue
+                t0 = time.perf_counter()
                 f = ext.process(frame, int((ts - t_start) * 1000))
-                ev = None
-                if f.ok and not self.paused_vad:
-                    ev = vad.update(f.vec, f.openness, f.bs)
-                elif not f.ok:
-                    ev = vad.lost()
+                ev = vad.update(f.vec, f.openness, f.bs, f.roi) if f.ok else vad.lost()
                 if ev is not None:
                     if ev.kind == "start":
                         self.vad_start.emit()
                     elif ev.kind == "end":
-                        self.segment.emit(ev.frames, time.monotonic())
+                        self.segment.emit(ev.frames, ev.rois, time.monotonic())
+                proc_ms = 0.8 * proc_ms + 0.2 * (time.perf_counter() - t0) * 1000
 
                 fps_n += 1
                 now = time.monotonic()
@@ -72,25 +80,64 @@ class Worker(QThread):
                     fps_t, fps_n = now, 0
                     vad.set_fps(fps)
 
-                self._draw(frame, f, vad.active)
-                rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-                h, w = rgb.shape[:2]
-                img = QImage(rgb.data, w, h, 3 * w, QImage.Format.Format_RGB888).copy()
-                self.frame.emit(img)
-                self.status.emit({"fps": fps, "activity": vad.activity, "active": vad.active,
-                                  "warnings": f.warnings, "face": f.ok,
-                                  "openness": f.openness})
+                if not self.ui_busy:
+                    self.ui_busy = True
+                    h, w = frame.shape[:2]
+                    sc = min(1.0, max_w / w)
+                    small = cv2.resize(frame, (int(w * sc), int(h * sc)), interpolation=cv2.INTER_AREA)
+                    self._draw(small, f, vad.active, sc)
+                    rgb = cv2.cvtColor(small, cv2.COLOR_BGR2RGB)
+                    hh, ww = rgb.shape[:2]
+                    self.frame.emit(QImage(rgb.data, ww, hh, 3 * ww, QImage.Format.Format_RGB888).copy())
+                    if f.roi_small is not None:
+                        m = cv2.resize(f.roi_small, (256, 128), interpolation=cv2.INTER_NEAREST)
+                        self.mouth.emit(QImage(m.data, 256, 128, 256,
+                                               QImage.Format.Format_Grayscale8).copy())
+                if now - last_status > 0.1:   # holat 10 marta/s yetarli
+                    last_status = now
+                    self.status.emit({"fps": fps, "activity": vad.activity, "active": vad.active,
+                                      "warnings": f.warnings, "face": f.ok, "proc_ms": proc_ms,
+                                      "openness": f.openness})
         finally:
             cam.stop()
             ext.close()
 
     @staticmethod
-    def _draw(frame: np.ndarray, f, active: bool) -> None:
+    def _draw(img: np.ndarray, f, active: bool, sc: float) -> None:
         if not f.ok or f.lip_px is None:
             return
         color = (60, 200, 90) if active else (230, 180, 60)
-        pts = f.lip_px.astype(np.int32)
-        cv2.polylines(frame, [pts[:20]], True, color, 2, cv2.LINE_AA)
-        cv2.polylines(frame, [pts[20:]], True, color, 1, cv2.LINE_AA)
-        x0, y0, x1, y1 = f.mouth_box
-        cv2.rectangle(frame, (x0, y0), (x1, y1), color, 1, cv2.LINE_AA)
+        pts = (f.lip_px * sc).astype(np.int32)
+        cv2.polylines(img, [pts[:20]], True, color, 1, cv2.LINE_AA)
+        cv2.polylines(img, [pts[20:]], True, color, 1, cv2.LINE_AA)
+        for p in pts:
+            cv2.circle(img, tuple(int(v) for v in p), 1, (255, 255, 255), -1, cv2.LINE_AA)
+
+
+class RecognizerThread(QThread):
+    """Tanish so'rovlarini navbat bilan bajaradi; natija signal orqali qaytadi."""
+    done = Signal(object, object, float)   # Result, seq, t_end
+
+    def __init__(self, recognizer):
+        super().__init__()
+        self.rec = recognizer
+        self.q: queue.Queue = queue.Queue()
+
+    def submit(self, seq: np.ndarray, templates: dict, t_end: float) -> None:
+        self.q.put((seq, templates, t_end))
+
+    def stop(self) -> None:
+        self.q.put(None)
+        self.wait(3000)
+
+    def run(self) -> None:
+        while True:
+            job = self.q.get()
+            if job is None:
+                return
+            seq, templates, t_end = job
+            try:
+                r = self.rec.recognize(seq, templates)
+            except Exception:  # noqa: BLE001
+                continue
+            self.done.emit(r, seq, t_end)

@@ -5,7 +5,7 @@ description = "Lokal (internetsiz) lab o'qish va ovoz chiqarish tizimi"
 requires-python = ">=3.11,<3.12"
 dependencies = [
   "mediapipe", "opencv-python", "numpy", "pyyaml", "cryptography",
-  "sounddevice", "soundfile", "pyside6",
+  "sounddevice", "soundfile", "pyside6", "numba",
 ]
 
 [project.optional-dependencies]
