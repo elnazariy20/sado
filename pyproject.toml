@@ -1,0 +1,18 @@
+[project]
+name = "sado"
+version = "0.1.0"
+description = "Lokal (internetsiz) lab o'qish va ovoz chiqarish tizimi"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+  "mediapipe", "opencv-python", "numpy", "pyyaml", "cryptography",
+  "sounddevice", "soundfile", "pyside6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

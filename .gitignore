@@ -1,0 +1,10 @@
+.venv/
+.tools/
+profiles/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.sadoprofile
+models/*.task
+*.lnk

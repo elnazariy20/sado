@@ -1,0 +1,38 @@
+# Sado sozlamalari. O'zgartirgandan keyin ilovani qayta ishga tushiring.
+
+camera:
+  index: 0          # 0 = noutbukning o'z kamerasi
+  width: 1280
+  height: 720
+  fps: 30
+  mirror: true      # ekranda ko'zgu ko'rinishi
+
+model:
+  face_landmarker: models/face_landmarker.task
+
+vad:                       # Vizual VAD: gap boshi va oxirini og'iz harakatidan topish
+  on_threshold: 0.055      # faollik shundan oshsa -> gap boshlandi
+  off_threshold: 0.030     # faollik shundan pasaysa -> jimlik
+  on_frames: 3             # boshlash uchun ketma-ket kadrlar
+  end_silence_s: 0.45      # gap tugadi deyish uchun jimlik (s)
+  min_len_s: 0.35          # bundan qisqa harakat e'tiborsiz
+  max_len_s: 6.0
+  preroll_frames: 6
+
+recognizer:
+  prefilter_top: 5         # tezkor filtrdan keyin DTW tekshiradigan iboralar soni
+  resample_len: 16         # tezkor filtr uchun vektor uzunligi
+  band_ratio: 0.35         # DTW Sakoe-Chiba oynasi (uzunlikka nisbatan)
+  auto_margin: 0.18        # margin shundan katta bo'lsa -> darhol ovoz
+  reject_distance: 2.6     # eng yaxshi masofa shundan katta bo'lsa -> "Tushunmadim"
+  max_templates: 10        # har ibora uchun saqlanadigan namunalar
+
+security:
+  offline: true            # ishlash paytida internetga chiqishni bloklash
+  pin_max_attempts: 5
+  lockout_minutes: 5
+  scrypt_n: 32768
+
+languages: [uz, ru, en]
+default_speak_lang: uz
+default_voice_lang: uz

@@ -1,0 +1,32 @@
+# Iboralar (uz). id barcha tillarda bir xil bo'lishi shart.
+phrases:
+  - {id: salom, text: "Salom", emergency: false}
+  - {id: rahmat, text: "Rahmat", emergency: false}
+  - {id: ha, text: "Ha", emergency: false}
+  - {id: yoq, text: "Yo'q", emergency: false}
+  - {id: suv, text: "Menga suv bering", emergency: false}
+  - {id: ogriyapti, text: "Og'riyapti", emergency: true}
+  - {id: shifokor, text: "Shifokorni chaqiring", emergency: true}
+  - {id: nafas, text: "Nafas ololmayapman", emergency: true}
+  - {id: yordam, text: "Yordam bering", emergency: true}
+  - {id: hamshira, text: "Hamshirani chaqiring", emergency: true}
+  - {id: hojatxona, text: "Hojatxonaga bormoqchiman", emergency: false}
+  - {id: ochman, text: "Qornim och", emergency: false}
+  - {id: sovuq, text: "Sovuq qotyapman", emergency: false}
+  - {id: issiq, text: "Juda issiq", emergency: false}
+  - {id: charchadim, text: "Charchadim", emergency: false}
+  - {id: uxlash, text: "Uxlamoqchiman", emergency: false}
+  - {id: dori, text: "Dorimni bering", emergency: false}
+  - {id: yaxshi, text: "Men yaxshiman", emergency: false}
+  - {id: yomon, text: "O'zimni yomon his qilyapman", emergency: true}
+  - {id: oila, text: "Oilamni chaqiring", emergency: false}
+  - {id: telefon, text: "Telefonimni bering", emergency: false}
+  - {id: chiroq, text: "Chiroqni o'chiring", emergency: false}
+  - {id: deraza, text: "Derazani oching", emergency: false}
+  - {id: yostiq, text: "Yostiqni to'g'rilang", emergency: false}
+  - {id: agdaring, text: "Meni ag'daring", emergency: false}
+  - {id: takrorlang, text: "Qaytaring", emergency: false}
+  - {id: tushunmadim, text: "Tushunmadim", emergency: false}
+  - {id: kuting, text: "Bir daqiqa kuting", emergency: false}
+  - {id: soat, text: "Soat necha bo'ldi", emergency: false}
+  - {id: xayr, text: "Xayr", emergency: false}

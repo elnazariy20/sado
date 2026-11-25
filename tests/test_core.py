@@ -1,0 +1,138 @@
+import socket
+
+import numpy as np
+import pytest
+
+from sado import profile as P
+from sado.config import load_config, load_phrases
+from sado.features import FEAT_DIM, LIP_IDX, normalize_lips
+from sado.recognizer import DTWRecognizer, dtw_distance, leave_one_out
+from sado.vad import VisualVAD
+
+
+@pytest.fixture
+def cfg():
+    c = load_config()
+    c["security"]["scrypt_n"] = 1024  # testda tez
+    return c
+
+
+@pytest.fixture
+def tmp_profiles(tmp_path, monkeypatch):
+    monkeypatch.setattr(P, "PROFILES_DIR", tmp_path)
+    return tmp_path
+
+
+def test_phrases_same_ids():
+    ids = [[p.id for p in load_phrases(lang)] for lang in ("uz", "ru", "en")]
+    assert ids[0] == ids[1] == ids[2] and len(ids[0]) >= 30
+
+
+def test_normalize_invariant_to_scale_shift_rotation():
+    rng = np.random.default_rng(1)
+    pts = rng.normal(size=(len(LIP_IDX), 2)).astype(np.float64) * 20 + 300
+    a = normalize_lips(pts)
+    ang = 0.3
+    R = np.array([[np.cos(ang), -np.sin(ang)], [np.sin(ang), np.cos(ang)]])
+    b = normalize_lips((pts @ R.T) * 1.7 + 55)
+    assert np.allclose(a, b, atol=1e-6)
+
+
+def test_dtw_time_warp():
+    t = np.linspace(0, 1, 30)
+    a = np.stack([np.sin(6 * t), np.cos(4 * t)], 1)
+    t2 = np.linspace(0, 1, 50)
+    b = np.stack([np.sin(6 * t2), np.cos(4 * t2)], 1)   # sekinroq aytilgan
+    c = np.stack([np.cos(6 * t), np.sin(9 * t)], 1)     # boshqa ibora
+    assert dtw_distance(a, b) < dtw_distance(a, c)
+
+
+def _synthetic(rng, n_phr=8, n_rep=5):
+    base = {f"p{i}": rng.normal(size=(rng.integers(20, 40), FEAT_DIM)) for i in range(n_phr)}
+    def variant(s):
+        t = len(s)
+        n = int(t * rng.uniform(0.8, 1.25))
+        idx = np.linspace(0, t - 1, n).round().astype(int)
+        return (s[idx] + rng.normal(scale=0.25, size=(n, FEAT_DIM))).astype(np.float32)
+    return {k: [variant(s) for _ in range(n_rep)] for k, s in base.items()}
+
+
+def test_recognizer_accuracy_synthetic(cfg):
+    rng = np.random.default_rng(0)
+    tm = _synthetic(rng)
+    r = leave_one_out(tm, cfg["recognizer"])
+    assert r["top1"] > 0.95
+    assert r["ms_avg"] < 200
+
+
+def test_recognizer_decisions(cfg):
+    rng = np.random.default_rng(3)
+    tm = _synthetic(rng)
+    rec = DTWRecognizer(cfg["recognizer"])
+    assert rec.recognize(tm["p0"][0], {}).decision == "empty"
+    res = rec.recognize(tm["p2"][0], {k: v[1:] for k, v in tm.items()})
+    assert res.candidates[0].phrase_id == "p2"
+
+
+def test_vad_detects_segment(cfg):
+    vad = VisualVAD(cfg["vad"], fps=30)
+    vec = np.zeros(FEAT_DIM, np.float32)
+    events = []
+    for _ in range(30):
+        vad.update(vec, 0.02, None)
+    for i in range(30):   # 1 s gapirish
+        e = vad.update(vec + i, 0.02 + 0.25 * abs(np.sin(i / 2.5)), None)
+        if e:
+            events.append(e.kind)
+    for _ in range(30):
+        e = vad.update(vec, 0.02, None)
+        if e:
+            events.append(e.kind)
+            if e.kind == "end":
+                assert 15 < len(e.frames) < 50
+    assert events[0] == "start" and "end" in events
+
+
+def test_profile_encrypt_roundtrip_and_pin(cfg, tmp_profiles):
+    p = P.Profile.create("Test", "1234", ["uz"], cfg)
+    seq = np.ones((10, FEAT_DIM), np.float32)
+    p.add_template("uz:suv", seq)
+    p.save_voice("uz", "suv", b"RIFFfake")
+    raw = (tmp_profiles / p.id / "templates.enc").read_bytes()
+    assert b"suv" not in raw  # shifrlangan
+    q = P.Profile.open(p.id, "1234", cfg)
+    assert np.allclose(q.templates["uz:suv"][0], seq)
+    assert q.load_voice("uz", "suv") == b"RIFFfake"
+    with pytest.raises(P.PinError):
+        P.Profile.open(p.id, "0000", cfg)
+    log = (tmp_profiles / p.id / "audit.log").read_text(encoding="utf-8")
+    assert "PIN xato" in log and "1234" not in log
+
+
+def test_pin_lockout(cfg, tmp_profiles):
+    p = P.Profile.create("T", "5678", ["uz"], cfg)
+    for _ in range(cfg["security"]["pin_max_attempts"] - 1):
+        with pytest.raises(P.PinError):
+            P.Profile.open(p.id, "1111", cfg)
+    with pytest.raises(P.LockedError):
+        P.Profile.open(p.id, "1111", cfg)
+    with pytest.raises(P.LockedError):  # to'g'ri PIN ham hozir ishlamaydi
+        P.Profile.open(p.id, "5678", cfg)
+
+
+def test_export_import(cfg, tmp_profiles, tmp_path):
+    p = P.Profile.create("E", "4321", ["uz", "ru"], cfg)
+    p.add_template("uz:ha", np.zeros((5, FEAT_DIM), np.float32))
+    f = p.export(tmp_path / "x.sadoprofile")
+    import shutil
+    shutil.rmtree(tmp_profiles / p.id)
+    pid = P.import_profile(f)
+    assert pid == p.id
+    assert "uz:ha" in P.Profile.open(pid, "4321", cfg).templates
+
+
+def test_offline_guard():
+    from sado.security import OfflineViolation, enable_offline_guard
+    enable_offline_guard()
+    with pytest.raises(OfflineViolation):
+        socket.create_connection(("8.8.8.8", 53), timeout=1)

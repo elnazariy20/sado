@@ -1,0 +1,32 @@
+# Iboralar (en). id barcha tillarda bir xil bo'lishi shart.
+phrases:
+  - {id: salom, text: "Hello", emergency: false}
+  - {id: rahmat, text: "Thank you", emergency: false}
+  - {id: ha, text: "Yes", emergency: false}
+  - {id: yoq, text: "No", emergency: false}
+  - {id: suv, text: "Please give me water", emergency: false}
+  - {id: ogriyapti, text: "It hurts", emergency: true}
+  - {id: shifokor, text: "Call the doctor", emergency: true}
+  - {id: nafas, text: "I can't breathe", emergency: true}
+  - {id: yordam, text: "Help me", emergency: true}
+  - {id: hamshira, text: "Call the nurse", emergency: true}
+  - {id: hojatxona, text: "I need the toilet", emergency: false}
+  - {id: ochman, text: "I am hungry", emergency: false}
+  - {id: sovuq, text: "I am cold", emergency: false}
+  - {id: issiq, text: "I am hot", emergency: false}
+  - {id: charchadim, text: "I am tired", emergency: false}
+  - {id: uxlash, text: "I want to sleep", emergency: false}
+  - {id: dori, text: "Give me my medicine", emergency: false}
+  - {id: yaxshi, text: "I am fine", emergency: false}
+  - {id: yomon, text: "I feel bad", emergency: true}
+  - {id: oila, text: "Call my family", emergency: false}
+  - {id: telefon, text: "Give me my phone", emergency: false}
+  - {id: chiroq, text: "Turn off the light", emergency: false}
+  - {id: deraza, text: "Open the window", emergency: false}
+  - {id: yostiq, text: "Fix my pillow", emergency: false}
+  - {id: agdaring, text: "Turn me over", emergency: false}
+  - {id: takrorlang, text: "Please repeat", emergency: false}
+  - {id: tushunmadim, text: "I don't understand", emergency: false}
+  - {id: kuting, text: "Wait a minute", emergency: false}
+  - {id: soat, text: "What time is it", emergency: false}
+  - {id: xayr, text: "Goodbye", emergency: false}

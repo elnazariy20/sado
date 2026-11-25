@@ -1,0 +1,32 @@
+# Iboralar (ru). id barcha tillarda bir xil bo'lishi shart.
+phrases:
+  - {id: salom, text: "Здравствуйте", emergency: false}
+  - {id: rahmat, text: "Спасибо", emergency: false}
+  - {id: ha, text: "Да", emergency: false}
+  - {id: yoq, text: "Нет", emergency: false}
+  - {id: suv, text: "Дайте мне воды", emergency: false}
+  - {id: ogriyapti, text: "Мне больно", emergency: true}
+  - {id: shifokor, text: "Позовите врача", emergency: true}
+  - {id: nafas, text: "Мне трудно дышать", emergency: true}
+  - {id: yordam, text: "Помогите", emergency: true}
+  - {id: hamshira, text: "Позовите медсестру", emergency: true}
+  - {id: hojatxona, text: "Мне нужно в туалет", emergency: false}
+  - {id: ochman, text: "Я голоден", emergency: false}
+  - {id: sovuq, text: "Мне холодно", emergency: false}
+  - {id: issiq, text: "Мне жарко", emergency: false}
+  - {id: charchadim, text: "Я устал", emergency: false}
+  - {id: uxlash, text: "Я хочу спать", emergency: false}
+  - {id: dori, text: "Дайте лекарство", emergency: false}
+  - {id: yaxshi, text: "Я в порядке", emergency: false}
+  - {id: yomon, text: "Мне плохо", emergency: true}
+  - {id: oila, text: "Позовите мою семью", emergency: false}
+  - {id: telefon, text: "Дайте мой телефон", emergency: false}
+  - {id: chiroq, text: "Выключите свет", emergency: false}
+  - {id: deraza, text: "Откройте окно", emergency: false}
+  - {id: yostiq, text: "Поправьте подушку", emergency: false}
+  - {id: agdaring, text: "Переверните меня", emergency: false}
+  - {id: takrorlang, text: "Повторите", emergency: false}
+  - {id: tushunmadim, text: "Я не понял", emergency: false}
+  - {id: kuting, text: "Подождите минуту", emergency: false}
+  - {id: soat, text: "Который час", emergency: false}
+  - {id: xayr, text: "До свидания", emergency: false}
